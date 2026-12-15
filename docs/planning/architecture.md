@@ -10,7 +10,7 @@ flowchart LR
   subgraph os [macOS]
     R[Resolver / sockets]
   end
-  subgraph oldpass [Hallpass system extension netd]
+  subgraph hallpass [Hallpass system extension netd]
     DNS[NEDNSProxyProvider]
     FIL[NEFilterDataProvider]
     ENG[Shared policy + lists + rules]
