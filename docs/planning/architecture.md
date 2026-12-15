@@ -10,7 +10,7 @@ flowchart LR
   subgraph os [macOS]
     R[Resolver / sockets]
   end
-  subgraph oldpass [Hall Pass system extension netd]
+  subgraph oldpass [Hallpass system extension netd]
     DNS[NEDNSProxyProvider]
     FIL[NEFilterDataProvider]
     ENG[Shared policy + lists + rules]
@@ -41,9 +41,9 @@ North Pole Security’s network feature uses:
 | `com.apple.dnsProxy.managed` | `NEDNSProxyProvider` | DNS sinkhole / policy |
 | `com.apple.webcontent-filter` (`FilterSockets`) | `NEFilterDataProvider` | TCP/UDP flow verdicts |
 
-Same provider bundle ID for both (`com.northpolesec.santa.netd` in their docs). Hall Pass should mirror this: **one signed system extension**, two provider classes in `NEProviderClasses` (exact plist layout to verify in phase 0 spike).
+Same provider bundle ID for both (`com.northpolesec.santa.netd` in their docs). Hallpass should mirror this: **one signed system extension**, two provider classes in `NEProviderClasses` (exact plist layout to verify in phase 0 spike).
 
-SafeRoom today: **only** the DNS row, separate `*.dnsproxy` bundle. Hall Pass migration merges into `*.netd` or keeps DNS proxy bundle and adds second extension (worse UX: two approvals, two non-removable IDs). **Recommendation: single netd.**
+SafeRoom today: **only** the DNS row, separate `*.dnsproxy` bundle. Hallpass migration merges into `*.netd` or keeps DNS proxy bundle and adds second extension (worse UX: two approvals, two non-removable IDs). **Recommendation: single netd.**
 
 ### Content filter vs transparent proxy
 
@@ -54,11 +54,11 @@ SafeRoom today: **only** the DNS row, separate `*.dnsproxy` bundle. Hall Pass mi
 
 Phase 1 needs **verdict only** (block listed IPs), not relay. **Content filter fits.**
 
-Apple documents transparent proxy improvements for “connect by name” flows ([`NETransparentProxyProvider`](https://developer.apple.com/documentation/networkextension/netransparentproxyprovider)); that matters more if you terminate and re-open connections. Hall Pass phase 1 does not need it.
+Apple documents transparent proxy improvements for “connect by name” flows ([`NETransparentProxyProvider`](https://developer.apple.com/documentation/networkextension/netransparentproxyprovider)); that matters more if you terminate and re-open connections. Hallpass phase 1 does not need it.
 
 ## Shared core (SafeRoom carryover)
 
-Keep `SafeRoomCore` (rename to `HallPassCore` in phase 0) as the shared library:
+Keep `SafeRoomCore` (rename to `HallpassCore` in phase 0) as the shared library:
 
 | Module | Phase 1 | Phase 2 |
 |--------|---------|---------|
@@ -74,7 +74,7 @@ Keep `SafeRoomCore` (rename to `HallPassCore` in phase 0) as the shared library:
 **Phase 1 (enterprise):** MDM-only, same as locked SafeRoom fleets:
 
 - DNS: `ProviderConfiguration` in DNS proxy payload → `VendorData` at `startProxy` (SafeRoom pattern).
-- Filter: `VendorConfig` dictionary in web content filter payload (standard Apple pattern) **or** shared file in `/Library/Application Support/HallPass/` written by app at install time from DNS payload (spike: which channel is readable at filter start).
+- Filter: `VendorConfig` dictionary in web content filter payload (standard Apple pattern) **or** shared file in `/Library/Application Support/Hallpass/` written by app at install time from DNS payload (spike: which channel is readable at filter start).
 
 **Phase 2:** Add HTTPS `RulesURL` synced into a file the data provider reads; `NEFilterControlProvider` updates rule store on change (Apple’s intended pattern for large rule sets).
 
@@ -103,9 +103,9 @@ Monitor-only: DNS already has `MonitorOnly`; socket path should **audit log with
 
 ## Coexistence with SafeRoom
 
-**Do not install both products** on one Mac. Two DNS proxy providers fight for the same slot. Hall Pass supersedes SafeRoom for fleets that need sockets.
+**Do not install both products** on one Mac. Two DNS proxy providers fight for the same slot. Hallpass supersedes SafeRoom for fleets that need sockets.
 
-Developers: uninstall SafeRoom profiles/extensions before testing Hall Pass.
+Developers: uninstall SafeRoom profiles/extensions before testing Hallpass.
 
 ## MDM profile bundle (target)
 

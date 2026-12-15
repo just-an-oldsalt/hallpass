@@ -68,7 +68,7 @@ struct StatusView: View {
         case .firstRun: "Choose a threat list below to turn on protection."
         case .user(enabled: false): "Protection is off. Turn it on below."
         case .user(enabled: true) where monitor.status == nil:
-            "Protection is on, but the system extension does not answer. Allow Hall Pass in System Settings > General > Login Items & Extensions."
+            "Protection is on, but the system extension does not answer. Allow Hallpass in System Settings > General > Login Items & Extensions."
         default: nil
         }
     }
@@ -98,7 +98,7 @@ private struct Header: View {
                     .frame(width: 72, height: 72)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Hall Pass").font(.title.weight(.semibold))
+                    Text("Hallpass").font(.title.weight(.semibold))
                     Text("DNS and network protection")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
@@ -339,7 +339,7 @@ private struct PolicySection: View {
                 .confirmationDialog("Turn off protection?", isPresented: $confirmingOff) {
                     Button("Turn Off", role: .destructive, action: turnOff)
                 } message: {
-                    Text("Hall Pass stops blocking until you turn it on again.")
+                    Text("Hallpass stops blocking until you turn it on again.")
                 }
                 if let problem { Text(problem).font(.callout).foregroundStyle(.red) }
             }
@@ -347,7 +347,7 @@ private struct PolicySection: View {
             Text("Policy")
         } footer: {
             if editable {
-                Label("Set on this Mac. No device management controls Hall Pass here.", systemImage: "person.crop.circle")
+                Label("Set on this Mac. No device management controls Hallpass here.", systemImage: "person.crop.circle")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Label("Set by your organization through device management.", systemImage: "building.2")

@@ -3,7 +3,7 @@
 # The .xcodeproj is not committed, for the same reason as blaze-ios: a
 # project.pbxproj is generated, conflicts badly, and adding a source file here
 # is a one-line diff instead of a merge hazard.
-name: HallPass
+name: Hallpass
 options:
   deploymentTarget:
     macOS: "15.0"
@@ -31,7 +31,7 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 
 targets:
-  HallPass:
+  Hallpass:
     type: application
     platform: macOS
     sources: [App/Sources, App/Assets.xcassets]
@@ -39,26 +39,26 @@ targets:
       # Embedding a system-extension target puts it in
       # Contents/Library/SystemExtensions, which is the only place
       # OSSystemExtensionRequest looks.
-      - target: HallPassNetd
+      - target: HallpassNetd
       # For the XPC protocol and the status format.
       - package: SafeRoomCore
         product: SafeRoomCore
     settings:
       base:
-        PRODUCT_NAME: HallPass
+        PRODUCT_NAME: Hallpass
         PRODUCT_BUNDLE_IDENTIFIER: $(HALLPASS_APP_ID)
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Hall Pass
+        INFOPLIST_KEY_CFBundleDisplayName: Hallpass
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        CODE_SIGN_ENTITLEMENTS: App/Resources/HallPass.entitlements
+        CODE_SIGN_ENTITLEMENTS: App/Resources/Hallpass.entitlements
       # Dev controls (proxy buttons, -TestPolicy) are in Debug builds, and in
       # a release only with `make release DEV_CONTROLS=1`.
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG SAFEROOM_DEV_CONTROLS"
 
-  HallPassNetd:
+  HallpassNetd:
     type: system-extension
     platform: macOS
     sources: [Extension/Sources]
@@ -70,18 +70,18 @@ targets:
         # The extension's bundle ID must start with the app's.
         PRODUCT_BUNDLE_IDENTIFIER: $(HALLPASS_APP_ID).netd
         PRODUCT_NAME: $(HALLPASS_APP_ID).netd
-        PRODUCT_MODULE_NAME: HallPassNetd
+        PRODUCT_MODULE_NAME: HallpassNetd
         INFOPLIST_FILE: Extension/Resources/Info.plist
         CODE_SIGN_ENTITLEMENTS: Extension/Resources/Netd.entitlements
 
 # Declared, shared scheme. Without it xcodegen deletes the per-user scheme on
 # every regeneration (see blaze-ios/project.yml).
 schemes:
-  HallPass:
+  Hallpass:
     build:
       targets:
-        HallPass: all
-        HallPassNetd: all
+        Hallpass: all
+        HallpassNetd: all
     test:
       targets:
         - package: SafeRoomCore/SafeRoomCoreTests

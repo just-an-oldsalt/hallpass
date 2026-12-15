@@ -1,16 +1,16 @@
-# Hall Pass planning
+# Hallpass planning
 
 Enterprise egress: **DNS sinkholing** (from SafeRoom) + **socket enforcement** (new) + **Workshop-shaped rules** (phase 2).
 
 ## Product name
 
-**Hall Pass** — hall-pass metaphor for phase 2 app allowances (team ID / signing ID). Pairs with Old Salt tooling (`com.oldsalt.*`).
+**Hallpass** — hall-pass metaphor for phase 2 app allowances (team ID / signing ID). Pairs with Old Salt tooling (`com.oldsalt.*`).
 
 ## Scope boundaries (agreed)
 
 - **In:** MDM-deployed system extension(s), threat/permit lists, IPv4 CIDR enforcement (phase 1), Workshop-like rule JSON sync and process matchers (phase 2).
 - **Out:** Consumer Little Snitch UX, interactive prompts, co-maintaining feature parity inside the SafeRoom repo.
-- **SafeRoom:** remains the simple DNS product; bugfixes and list format may be ported **from** SafeRoom **to** Hall Pass manually.
+- **SafeRoom:** remains the simple DNS product; bugfixes and list format may be ported **from** SafeRoom **to** Hallpass manually.
 
 ## Architecture decision (recommended)
 

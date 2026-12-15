@@ -40,11 +40,11 @@ The release scripts find your certificates in the keychain by team ID, so no nam
 To test a policy without MDM, pass it to a development build. The keys are in [mdm.md](mdm.md). This command turns on permit-only mode in monitor mode, with a local permit list:
 
 ```sh
-open /Applications/HallPass.app --args -TestPolicy '<dict>
+open /Applications/Hallpass.app --args -TestPolicy '<dict>
     <key>ListURL</key><string>https://cookbook.oldsalt.zone/list.txt</string>
     <key>MonitorOnly</key><true/>
     <key>PermitOnly</key><true/>
-    <key>PermitListPath</key><string>/Library/Application Support/HallPass/permit.txt</string>
+    <key>PermitListPath</key><string>/Library/Application Support/Hallpass/permit.txt</string>
 </dict>'
 ```
 

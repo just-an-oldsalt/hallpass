@@ -1,6 +1,6 @@
 # Threat model
 
-> **Hall Pass fork:** This document describes **SafeRoom (DNS only)** today. Socket enforcement and Workshop rules will extend the model in [planning/risks-and-holes.md](planning/risks-and-holes.md) as they ship.
+> **Hallpass fork:** This document describes **SafeRoom (DNS only)** today. Socket enforcement and Workshop rules will extend the model in [planning/risks-and-holes.md](planning/risks-and-holes.md) as they ship.
 
 This page states what SafeRoom stops, what it does not stop, and what can go wrong with SafeRoom itself. Read it before you rely on SafeRoom as a control.
 

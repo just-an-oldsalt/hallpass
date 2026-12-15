@@ -8,7 +8,7 @@ public struct ProviderPolicy: Sendable, Equatable {
     /// The local list must be inside this root-owned folder. The extension's
     /// sandbox can read nothing else, and a path elsewhere could point at a
     /// file a standard user can edit.
-    public static let listFolder = "/Library/Application Support/HallPass/"
+    public static let listFolder = "/Library/Application Support/Hallpass/"
     public static let defaultListPath = listFolder + "blocklist.txt"
 
     /// HTTPS URL of the list. When set, it is the primary source.

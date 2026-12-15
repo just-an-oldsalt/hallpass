@@ -1,5 +1,5 @@
 #!/bin/sh
-# Jamf Pro extension attribute: Hall Pass health.
+# Jamf Pro extension attribute: Hallpass health.
 #
 # Use the copy that tools/package.sh writes to the release folder: it has
 # __REQUIREMENT__ filled in with this build's team and bundle ID.
@@ -19,13 +19,13 @@
 #   NO LIST       no list is loaded; every query passes (fail-open)
 #   NOT RUNNING   the extension or the proxy does not answer
 #   NOT INSTALLED the app is missing
-#   TAMPERED      the app at the expected path is not Hall Pass as signed by
+#   TAMPERED      the app at the expected path is not Hallpass as signed by
 #                 its developer, so its output is not trusted
 #
 # The signature check stops a local admin from replacing the app with a
 # script that prints "OK". /usr/bin/codesign is protected by SIP.
 
-BUNDLE="/Applications/HallPass.app"
+BUNDLE="/Applications/Hallpass.app"
 # Developer ID certificate, our team, the exact app. A development build fails.
 REQUIREMENT='__REQUIREMENT__'
 
@@ -34,7 +34,7 @@ if [ ! -e "$BUNDLE" ]; then
     exit 0
 fi
 if ! /usr/bin/codesign --verify --deep --strict -R="$REQUIREMENT" "$BUNDLE" >/dev/null 2>&1; then
-    echo "<result>TAMPERED: the code signature of $BUNDLE does not match Hall Pass</result>"
+    echo "<result>TAMPERED: the code signature of $BUNDLE does not match Hallpass</result>"
     exit 0
 fi
-"$BUNDLE/Contents/MacOS/HallPass" --jamf
+"$BUNDLE/Contents/MacOS/Hallpass" --jamf

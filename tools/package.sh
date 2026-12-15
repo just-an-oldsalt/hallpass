@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Build HallPass.pkg for MDM deployment, from the notarized app that
+# Build Hallpass.pkg for MDM deployment, from the notarized app that
 # tools/release.sh produced.
 #
 #   tools/package.sh
 #
-# The package installs HallPass.app in /Applications. Its pre-install script
-# closes an open Hall Pass window, and its post-install script runs
-# `HallPass --activate`, which submits the system extension, then opens the
+# The package installs Hallpass.app in /Applications. Its pre-install script
+# closes an open Hallpass window, and its post-install script runs
+# `Hallpass --activate`, which submits the system extension, then opens the
 # window again if it was open. With the MDM
 # profile (rendered from mdm/hallpass.mobileconfig.in) installed first, macOS approves the
 # extension with no prompt.
@@ -23,13 +23,13 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${OUT:-$HOME/Library/Caches/hallpass/release}"
-APP="$OUT/HallPass.app"
+APP="$OUT/Hallpass.app"
 source "$HERE/tools/identity.sh"
 INSTALLER_IDENTITY="${INSTALLER_IDENTITY-$(find_identity "Developer ID Installer")}"
 [[ -z "$INSTALLER_IDENTITY" ]] || require_notary_profile
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")
 BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")
-PKG="$OUT/HallPass-$VERSION-$BUILD.pkg"
+PKG="$OUT/Hallpass-$VERSION-$BUILD.pkg"
 
 [[ -d "$APP" ]] || { echo "no $APP: run tools/release.sh first" >&2; exit 1; }
 if /usr/libexec/PlistBuddy -c "Print :SafeRoomDevControls" "$APP/Contents/Info.plist" >/dev/null 2>&1; then
@@ -41,11 +41,11 @@ fi
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/root/Applications" "$WORK/scripts"
-ditto "$APP" "$WORK/root/Applications/HallPass.app"
+ditto "$APP" "$WORK/root/Applications/Hallpass.app"
 
 cat > "$WORK/scripts/preinstall" <<'PRE'
 #!/bin/sh
-# Close the Hall Pass window before the bundle is replaced. A window left
+# Close the Hallpass window before the bundle is replaced. A window left
 # running from a replaced bundle loses its resources and code mid-run and
 # shows a broken state. postinstall opens it again for the same user.
 #
@@ -53,7 +53,7 @@ cat > "$WORK/scripts/preinstall" <<'PRE'
 # are short and keep running. The extension is a separate process that
 # macOS replaces on activation.
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
-EXE=/Applications/HallPass.app/Contents/MacOS/HallPass
+EXE=/Applications/Hallpass.app/Contents/MacOS/Hallpass
 # Root-owned folder, so no other user can create or redirect the marker.
 MARK=/var/run/__APP_ID__.reopen
 /bin/rm -f "$MARK"
@@ -66,7 +66,7 @@ for _ in 1 2 3 4 5; do
     /bin/sleep 1
 done
 /bin/kill -9 $PIDS 2>/dev/null
-echo "Hall Pass preinstall: closed the window ($PIDS)"
+echo "Hallpass preinstall: closed the window ($PIDS)"
 exit 0
 PRE
 render "$WORK/scripts/preinstall" "$WORK/scripts/preinstall.rendered"
@@ -86,31 +86,31 @@ cat > "$WORK/scripts/postinstall" <<'POST'
 # Absolute paths only, and the app's signature is checked first, so nothing
 # in the environment can substitute another program.
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
-BUNDLE=/Applications/HallPass.app
+BUNDLE=/Applications/Hallpass.app
 # Developer ID certificate, our team, the exact app. A development build fails.
 REQUIREMENT='__REQUIREMENT__'
 if ! /usr/bin/codesign --verify --deep --strict -R="$REQUIREMENT" "$BUNDLE"; then
-    echo "Hall Pass postinstall: signature check failed; not activating"
+    echo "Hallpass postinstall: signature check failed; not activating"
     exit 0
 fi
 # The folder for a local list. Only root may write it; the extension refuses
 # a list file there that anyone else can write.
-/bin/mkdir -p "/Library/Application Support/HallPass"
-/usr/sbin/chown root:wheel "/Library/Application Support/HallPass"
-/bin/chmod 755 "/Library/Application Support/HallPass"
-APP="$BUNDLE/Contents/MacOS/HallPass"
+/bin/mkdir -p "/Library/Application Support/Hallpass"
+/usr/sbin/chown root:wheel "/Library/Application Support/Hallpass"
+/bin/chmod 755 "/Library/Application Support/Hallpass"
+APP="$BUNDLE/Contents/MacOS/Hallpass"
 USER_NAME=$(/usr/bin/stat -f %Su /dev/console)
 if [ -n "$USER_NAME" ] && [ "$USER_NAME" != "root" ] && [ "$USER_NAME" != "loginwindow" ]; then
     USER_ID=$(/usr/bin/id -u "$USER_NAME")
     /bin/launchctl asuser "$USER_ID" /usr/bin/sudo -u "$USER_NAME" "$APP" --activate
-    echo "Hall Pass postinstall: --activate exited $?"
+    echo "Hallpass postinstall: --activate exited $?"
     # preinstall closed an open window: open the new one.
     if [ -f "/var/run/__APP_ID__.reopen" ]; then
         /bin/launchctl asuser "$USER_ID" /usr/bin/sudo -u "$USER_NAME" /usr/bin/open -a "$BUNDLE"
     fi
 else
     "$APP" --activate
-    echo "Hall Pass postinstall: --activate exited $?"
+    echo "Hallpass postinstall: --activate exited $?"
 fi
 /bin/rm -f "/var/run/__APP_ID__.reopen"
 exit 0

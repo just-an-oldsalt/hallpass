@@ -32,10 +32,10 @@ final class FilterConfigurator {
         config.filterSockets = true
         config.filterPackets = false
         config.filterBrowsers = false
-        config.organization = "Hall Pass"
+        config.organization = "Hallpass"
         config.vendorConfiguration = configuration
         manager.providerConfiguration = config
-        manager.localizedDescription = "Hall Pass"
+        manager.localizedDescription = "Hallpass"
         manager.isEnabled = enabled
         let err = await save(manager)
         refresh()

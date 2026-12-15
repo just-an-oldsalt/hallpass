@@ -10,7 +10,7 @@ import SafeRoomCore
 /// Under MDM, the DNS Proxy payload sets the configuration and the window is
 /// read-only (`ConfigurationAccess`). Without MDM, the user picks a list in
 /// the app, and the app writes it here. macOS asks the user to allow it the
-/// first time ("Hall Pass would like to add proxy configurations").
+/// first time ("Hallpass would like to add proxy configurations").
 @Observable
 @MainActor
 final class ProxyConfigurator {
@@ -80,14 +80,14 @@ final class ProxyConfigurator {
         if let error = await load(manager) { return error }
         let found = Self.found(manager)
         guard found.writable else {
-            return "This Mac's DNS proxy is set by device management. Hall Pass cannot change it."
+            return "This Mac's DNS proxy is set by device management. Hallpass cannot change it."
         }
         let wasEnabled = manager.isEnabled
         let proto = found == .none ? NEDNSProxyProviderProtocol() : manager.providerProtocol ?? NEDNSProxyProviderProtocol()
         proto.providerBundleIdentifier = ExtensionActivator.extensionID
         proto.providerConfiguration = configuration
         manager.providerProtocol = proto
-        manager.localizedDescription = "Hall Pass"
+        manager.localizedDescription = "Hallpass"
         // The provider reads its policy only when it starts. A running proxy
         // is turned off and on again to restart it. Two saves in quick
         // succession get merged into one update with no restart, so wait
@@ -127,9 +127,9 @@ final class ProxyConfigurator {
     /// writes that dictionary into the proxy configuration. The value is
     /// old-style plist text, and nothing is saved in the app's preferences:
     ///
-    ///     open /Applications/HallPass.app --args -TestPolicy \
+    ///     open /Applications/Hallpass.app --args -TestPolicy \
     ///         '{ ListURL = "http://127.0.0.1:8765/list.txt"; Auth = { Type = bearer; Token = abc; }; }'
-    ///     open /Applications/HallPass.app --args -TestPolicy '{}'   # back to defaults
+    ///     open /Applications/Hallpass.app --args -TestPolicy '{}'   # back to defaults
     ///
     /// A normal launch changes nothing. A configuration installed by MDM
     /// replaces this one.
@@ -188,7 +188,7 @@ final class ProxyConfigurator {
                 proto.providerBundleIdentifier = ExtensionActivator.extensionID
                 proto.providerConfiguration = Self.testPolicy
                 manager.providerProtocol = proto
-                manager.localizedDescription = "Hall Pass"
+                manager.localizedDescription = "Hallpass"
             }
             manager.isEnabled = enabled
             manager.saveToPreferences { [self] error in

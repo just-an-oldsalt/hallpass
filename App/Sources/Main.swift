@@ -5,7 +5,7 @@ import SafeRoomCore
 /// app object exists, so a Jamf extension attribute (running as root, with
 /// no user session) can call the app binary directly:
 ///
-///     /Applications/HallPass.app/Contents/MacOS/HallPass --jamf
+///     /Applications/Hallpass.app/Contents/MacOS/Hallpass --jamf
 ///
 /// --status    the extension's status as JSON
 /// --jamf      one line for a Jamf extension attribute: <result>OK: ...</result>
@@ -25,7 +25,7 @@ enum Main {
         } else if args.contains("--activate") {
             exit(CommandLineTool.activate())
         }
-        HallPassApp.main()
+        HallpassApp.main()
     }
 }
 
@@ -39,7 +39,7 @@ enum CommandLineTool {
             printError(ControlChannel.proxyNotStarted)
             return 2
         case .failure(let error):
-            printError("cannot reach the Hall Pass extension: \(error.localizedDescription). If the extension is restarting, try again in a minute.")
+            printError("cannot reach the Hallpass extension: \(error.localizedDescription). If the extension is restarting, try again in a minute.")
             return 1
         }
     }

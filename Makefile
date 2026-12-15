@@ -1,9 +1,9 @@
-# Hall Pass. The .xcodeproj is generated from project.yml and not committed.
+# Hallpass. The .xcodeproj is generated from project.yml and not committed.
 .PHONY: open project test app release package icon bench clean
 
 ## Generate the project and open it.
 open: project
-	open HallPass.xcodeproj
+	open Hallpass.xcodeproj
 
 project:
 	xcodegen generate
@@ -19,7 +19,7 @@ test:
 
 ## Debug build of app and extension (signed with Apple Development).
 app: project
-	xcodebuild -project HallPass.xcodeproj -scheme HallPass \
+	xcodebuild -project Hallpass.xcodeproj -scheme Hallpass \
 		-destination 'platform=macOS' -allowProvisioningUpdates build
 
 ## Developer ID archive, notarize and staple. Identity: Config/Identity.xcconfig
@@ -49,4 +49,4 @@ bench:
 	done
 
 clean:
-	rm -rf HallPass.xcodeproj .build
+	rm -rf Hallpass.xcodeproj .build
