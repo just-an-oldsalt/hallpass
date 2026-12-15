@@ -40,4 +40,28 @@ private func cidrList() -> Blocklist {
         Issue.record("expected wouldDrop")
         return
     }
+    #expect(filter.counters.values.socketWouldBlock == 1)
+    #expect(filter.counters.values.socketBlocked == nil)
+}
+
+@Test func socketDomainLineDoesNotBlock() {
+    let filter = SocketFilter(store: BlocklistStore())
+    filter.store.replace(Blocklist(list: CompiledList(source: Array("evil.com\n".utf8))))
+    #expect(filter.decide(address: .v4(0xc6336407), transport: .tcp, direction: .outbound) == .allow)
+    #expect(filter.counters.values.socketBlocked == nil)
+}
+
+@Test func socketEmptyListFailsOpen() {
+    let filter = SocketFilter(store: BlocklistStore())
+    #expect(filter.decide(address: .v4(0x01020304), transport: .udp, direction: .outbound) == .allow)
+}
+
+@Test func socketIPv6IsNotEnforced() {
+    let filter = SocketFilter(store: BlocklistStore())
+    filter.store.replace(Blocklist(list: CompiledList(source: Array("2001:db8::/32\n198.51.100.7/32\n".utf8))))
+    let v6 = IPAddress.parse(Substring("2001:db8::1"))
+    #expect(filter.decide(address: v6, transport: .tcp, direction: .outbound) == .allow)
+    #expect(filter.decide(address: nil, transport: .tcp, direction: .outbound) == .allow)
+    let listed: IPAddress = .v4(0xc6336407)
+    #expect(filter.decide(address: listed, transport: .udp, direction: .outbound) == .drop(listed))
 }

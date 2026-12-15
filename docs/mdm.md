@@ -11,8 +11,8 @@ SafeRoom ignores keys that it does not know. If a value has the wrong type or an
 You need three files from this repository:
 
 - `SafeRoom-<version>.pkg`, built with `make release package`. Do not set `DEV_CONTROLS=1` for a fleet build (see the threat model).
-- `saferoom.mobileconfig`, which approves the extension and holds the policy.
-- `saferoom-bypass-controls.mobileconfig`, which turns off browser DNS over HTTPS and iCloud Private Relay.
+- `oldpass.mobileconfig`, which approves the extension and holds the policy.
+- `oldpass-bypass-controls.mobileconfig`, which turns off browser DNS over HTTPS and iCloud Private Relay.
 - `jamf-extension-attribute.sh`, which reports SafeRoom health to Jamf inventory.
 
 Take the profiles and the script from the `mdm/` folder next to the package in the release folder (`~/Library/Caches/saferoom/release/mdm/`). `make package` fills in the team ID, the bundle IDs, and the code signature requirements there. The files in this repository's `mdm/` folder are templates. They hold placeholders, and their names end in `.in`, so that Jamf and macOS refuse them. A template that was renamed and uploaded anyway replaces the policy on every Mac in its scope with the sample values, and the extension attribute reports `TAMPERED` on every Mac.
@@ -22,7 +22,7 @@ The system extension payload sets `AllowUserOverrides` to `true`. This lets user
 The DNS Proxy payload must have the `ProviderDesignatedRequirement` key. Its value is the code signature requirement of the extension, not of the app. Without it, the proxy never starts, and `nesessionmanager` logs "missing designated requirement". A restart does not fix this. Apple's [schema for the payload](https://github.com/apple/device-management/blob/release/mdm/profiles/com.apple.dnsProxy.managed.yaml) lists the key, but Apple's web page for the payload does not. `make package` writes the key and makes sure that it matches the extension in the package. If you write the profile yourself, get the value with this command:
 
 ```sh
-codesign -d -r- /Applications/SafeRoom.app/Contents/Library/SystemExtensions/*.systemextension
+codesign -d -r- /Applications/OldPass.app/Contents/Library/SystemExtensions/*.systemextension
 ```
 
 Remove the `designated =>` prefix, and write `exists` where the output shows the comment `/* exists */`.
@@ -31,16 +31,16 @@ Do the steps in this order. With the profile installed first, macOS approves the
 
 Before the first fleet rollout, install the package on one test Mac with `sudo installer -pkg SafeRoom-<version>.pkg -target /`, with a user logged in. Then run `SafeRoom --status`. The post-install script submits the extension as the logged-in user. This step is not tested yet.
 
-1. Edit `ProviderConfiguration` in the rendered `saferoom.mobileconfig` for your environment. The keys are in the next section. `make package` shows a warning while the profile holds the sample values (`example.com`, `REPLACE-WITH`, `yourcompany`).
+1. Edit `ProviderConfiguration` in the rendered `oldpass.mobileconfig` for your environment. The keys are in the next section. `make package` shows a warning while the profile holds the sample values (`example.com`, `REPLACE-WITH`, `yourcompany`).
 2. In Jamf Pro, upload both profiles under Computers > Configuration Profiles. Scope them to a test group first.
 3. Upload the package under Settings > Computer management > Packages.
 4. Create a policy that installs the package, with the same scope. The package's post-install script runs `SafeRoom --activate`, which submits the extension.
 5. Add the rendered `jamf-extension-attribute.sh` as an extension attribute. See "Status and Jamf inventory" below.
-6. On a test Mac, run `sudo /Applications/SafeRoom.app/Contents/MacOS/SafeRoom --status`. The JSON shows the list and the policy in use.
+6. On a test Mac, run `sudo /Applications/OldPass.app/Contents/MacOS/OldPass --status`. The JSON shows the list and the policy in use.
 
 To update SafeRoom, upload the new package and install it with a policy. macOS replaces the running extension. The cached list keeps blocking during the switch. If the SafeRoom window is open, the installer closes it before it replaces the app, and opens it again after.
 
-To roll back, remove the profile from the scope. This deactivates the extension, and a restart of the Mac removes it. Then remove `/Applications/SafeRoom.app` with a script.
+To roll back, remove the profile from the scope. This deactivates the extension, and a restart of the Mac removes it. Then remove `/Applications/OldPass.app` with a script.
 
 To change the policy, edit the profile in Jamf. When macOS installs the updated profile, it restarts the proxy, and the new policy takes effect with no restart of the Mac. To make sure, read `startedAt` in `SafeRoom --status`: it changes at each restart.
 
@@ -180,7 +180,7 @@ To build the list, start in monitor mode. With `MonitorOnly` and `PermitOnly` bo
 ```sh
 sudo install -d -o root -g wheel -m 755 "/Library/Application Support/OldPass"
 sudo install -o root -g wheel -m 644 permit.txt "/Library/Application Support/OldPass/permit.txt"
-sudo /Applications/SafeRoom.app/Contents/MacOS/SafeRoom --refresh
+sudo /Applications/OldPass.app/Contents/MacOS/OldPass --refresh
 ```
 
 ```xml
@@ -301,7 +301,7 @@ The SafeRoom app binary has three command-line modes. They work from Terminal an
 | `SafeRoom --refresh` | Runs a check at once, then prints the status as JSON. The extension runs at most one manual check every 5 minutes. |
 | `SafeRoom --jamf` | One line for a Jamf extension attribute. |
 
-The binary is at `/Applications/SafeRoom.app/Contents/MacOS/SafeRoom`.
+The binary is at `/Applications/OldPass.app/Contents/MacOS/OldPass`.
 
 To report SafeRoom health in Jamf inventory, add the rendered copy of [`mdm/jamf-extension-attribute.sh.in`](../mdm/jamf-extension-attribute.sh.in) as an extension attribute with the data type String. The result starts with one of these states:
 
@@ -313,7 +313,7 @@ To report SafeRoom health in Jamf inventory, add the rendered copy of [`mdm/jamf
 | `STALE` | No check succeeded for three refresh intervals, for the threat list or the permit list. |
 | `NO LIST` | No list is loaded. Every query passes. With `PermitOnly`, only permitted names resolve. |
 | `NOT RUNNING` | The extension or the proxy does not answer. |
-| `TAMPERED` | The app at `/Applications/SafeRoom.app` is not signed by the SafeRoom developer. Its output is not trusted. |
+| `TAMPERED` | The app at `/Applications/OldPass.app` is not signed by the SafeRoom developer. Its output is not trusted. |
 | `NOT INSTALLED` | The app is not in `/Applications`. |
 
 For example, a smart group with the criterion "SafeRoom health does not begin with OK" finds every Mac that needs attention.

@@ -32,11 +32,11 @@ Start here:
 
 Apache 2.0 applies. SafeRoom attribution remains in [LICENSE](LICENSE).
 
-## Build (unchanged from fork)
+## Build
 
 ```sh
 make test
 make open
 ```
 
-Use [docs/building.md](docs/building.md) and `Config/Identity.xcconfig` until the rename checklist is done.
+Identity is `Config/Identity.xcconfig` (`OLDPASS_TEAM_ID`, `OLDPASS_APP_ID`). See [docs/building.md](docs/building.md).

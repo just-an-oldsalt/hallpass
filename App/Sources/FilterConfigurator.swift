@@ -57,8 +57,19 @@ final class FilterConfigurator {
         await apply(configuration: policy, enabled: true)
     }
 
+    /// When MDM already installed the filter payload, only turn it on; do not
+    /// replace `vendorConfiguration` (save may be refused).
     func alignWithProxy(policy: [String: Any]) async -> String? {
-        await ensureEnabled(policy: policy)
+        let manager = NEFilterManager.shared()
+        if let error = await load(manager) { return error }
+        if manager.providerConfiguration != nil {
+            guard !manager.isEnabled else { return nil }
+            manager.isEnabled = true
+            let err = await save(manager)
+            refresh()
+            return err
+        }
+        return await apply(configuration: policy, enabled: true)
     }
 
     func disable() async -> String? {

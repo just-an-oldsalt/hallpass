@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Old Pass: system extension approval and DNS proxy policy.
+  Old Pass: system extension approval, DNS proxy, and socket filter.
 
   Install through MDM, as a device (computer-level) profile. macOS accepts the
   System Extensions payload only from MDM.
@@ -149,7 +149,7 @@
 				     "Permit list from a URL"). PermitOnly must be true, or
 				     Old Pass ignores them.
 				       PermitListPath          string, a file in
-				                               /Library/Application Support/Old Pass/
+				                               /Library/Application Support/OldPass/
 				       PermitListURL           string, https
 				       PermitListSHA256URL     string, https
 				       PermitListAuth          dictionary, same form as Auth
@@ -169,20 +169,22 @@
 			</dict>
 		</dict>
 
-		<!-- 3. Socket filter: outbound TCP/UDP to listed IPv4 ranges. -->
+		<!-- 3. Socket filter. Same extension as the DNS proxy. VendorConfig
+		        must stay identical to ProviderConfiguration above: the filter
+		        reads the same policy keys. FilterSockets is on. FilterPackets
+		        stays off (phase 1 is flows, not raw packets). Domain lines in
+		        the list do not affect sockets. -->
 		<dict>
 			<key>PayloadType</key>
 			<string>com.apple.webcontent-filter</string>
 			<key>PayloadIdentifier</key>
-			<string>__APP_ID__.profile.contentfilter</string>
+			<string>__APP_ID__.profile.filter</string>
 			<key>PayloadUUID</key>
-			<string>C1D2E3F4-A5B6-4789-ABCD-EF0123456789</string>
+			<string>7F3C2A91-6E14-4B88-A0D5-9C1E4B7A2F60</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>PayloadDisplayName</key>
 			<string>Old Pass socket filter</string>
-			<key>UserDefinedName</key>
-			<string>Old Pass</string>
 			<key>FilterType</key>
 			<string>Plugin</string>
 			<key>PluginBundleID</key>
@@ -191,12 +193,16 @@
 			<string>__EXT_ID__</string>
 			<key>FilterDataProviderDesignatedRequirement</key>
 			<string>__EXT_REQUIREMENT__</string>
+			<key>UserDefinedName</key>
+			<string>Old Pass</string>
 			<key>FilterSockets</key>
 			<true/>
 			<key>FilterPackets</key>
 			<false/>
 			<key>FilterBrowsers</key>
 			<false/>
+			<key>FilterGrade</key>
+			<string>firewall</string>
 			<key>VendorConfig</key>
 			<dict>
 				<key>ListURL</key>
@@ -205,17 +211,55 @@
 				<string>https://intel.example.com/oldpass/blocklist.txt.sha256</string>
 				<key>ListPath</key>
 				<string>/Library/Application Support/OldPass/blocklist.txt</string>
+				<key>Auth</key>
+				<dict>
+					<key>Type</key>
+					<string>bearer</string>
+					<key>Token</key>
+					<string>REPLACE-WITH-A-READ-ONLY-TOKEN</string>
+				</dict>
 				<key>RefreshSeconds</key>
 				<integer>300</integer>
+				<key>MaxChangePercent</key>
+				<integer>0</integer>
+				<key>MaxListMegabytes</key>
+				<integer>64</integer>
+				<key>EventURL</key>
+				<string>https://intel.example.com/oldpass/events</string>
+				<key>EventAuth</key>
+				<dict>
+					<key>Type</key>
+					<string>bearer</string>
+					<key>Token</key>
+					<string>REPLACE-WITH-A-WRITE-ONLY-TOKEN</string>
+				</dict>
+				<key>EventIntervalSeconds</key>
+				<integer>10</integer>
+				<key>EventAllQueries</key>
+				<false/>
 				<key>MonitorOnly</key>
 				<false/>
+				<key>PermitOnly</key>
+				<false/>
+				<key>PermitList</key>
+				<array>
+					<string>yourcompany.com</string>
+				</array>
+				<key>AllowList</key>
+				<array>
+					<string>example-partner.com</string>
+				</array>
+				<key>NeverBlockHosts</key>
+				<array>
+					<string>yourcompany.jamfcloud.com</string>
+				</array>
 			</dict>
 		</dict>
 	</array>
 	<key>PayloadDisplayName</key>
 	<string>Old Pass</string>
 	<key>PayloadDescription</key>
-	<string>Approves the Old Pass system extension, DNS proxy, and socket filter.</string>
+	<string>Approves the Old Pass system extension, turns on its DNS proxy, and filters outbound sockets to listed IPv4 addresses.</string>
 	<key>PayloadIdentifier</key>
 	<string>__APP_ID__.profile</string>
 	<key>PayloadOrganization</key>

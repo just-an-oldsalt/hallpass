@@ -15,6 +15,9 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         Log.provider.notice("startFilter")
         let vendor = filterConfiguration.vendorConfiguration as? [String: Any] ?? [:]
         let policy = ProviderPolicy(vendor)
+        for problem in policy.ignored {
+            Log.provider.error("filter policy value ignored: \(Log.clean(problem), privacy: .public)")
+        }
         socket.store.replace(policy.blocklist(.empty))
         socket.configure(monitorOnly: policy.monitorOnly)
         guard let listLoader = ListLoader(policy: policy, store: socket.store) else {
