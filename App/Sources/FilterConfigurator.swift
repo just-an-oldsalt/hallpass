@@ -1,0 +1,79 @@
+import Foundation
+@preconcurrency import NetworkExtension
+import Observation
+import SafeRoomCore
+
+/// Installs the socket content filter that pairs with the DNS proxy.
+@Observable
+@MainActor
+final class FilterConfigurator {
+    private(set) var state = "Unknown"
+
+    func refresh() {
+        let manager = NEFilterManager.shared()
+        manager.loadFromPreferences { [self] error in
+            Task { @MainActor in
+                if let error {
+                    state = "Error: \(error.localizedDescription)"
+                    return
+                }
+                let on = manager.isEnabled
+                let has = manager.providerConfiguration != nil
+                state = has ? (on ? "Filter enabled" : "Filter configured, disabled") : "Filter not configured"
+            }
+        }
+    }
+
+    /// Turns the filter on with the same policy dictionary as the DNS proxy.
+    func apply(configuration: [String: Any], enabled: Bool) async -> String? {
+        let manager = NEFilterManager.shared()
+        if let error = await load(manager) { return error }
+        let config = NEFilterProviderConfiguration()
+        config.filterSockets = true
+        config.filterPackets = false
+        config.filterBrowsers = false
+        config.organization = "Old Pass"
+        config.vendorConfiguration = configuration
+        manager.providerConfiguration = config
+        manager.localizedDescription = "Old Pass"
+        manager.isEnabled = enabled
+        let err = await save(manager)
+        refresh()
+        return err
+    }
+
+    func setEnabled(_ enabled: Bool) async -> String? {
+        let manager = NEFilterManager.shared()
+        if let error = await load(manager) { return error }
+        guard manager.providerConfiguration != nil else { return "No filter configuration" }
+        manager.isEnabled = enabled
+        let err = await save(manager)
+        refresh()
+        return err
+    }
+
+    /// Enables the filter with the same policy dictionary as the DNS proxy.
+    func ensureEnabled(policy: [String: Any]) async -> String? {
+        await apply(configuration: policy, enabled: true)
+    }
+
+    func alignWithProxy(policy: [String: Any]) async -> String? {
+        await ensureEnabled(policy: policy)
+    }
+
+    func disable() async -> String? {
+        await setEnabled(false)
+    }
+
+    private func load(_ manager: NEFilterManager) async -> String? {
+        await withCheckedContinuation { continuation in
+            manager.loadFromPreferences { error in continuation.resume(returning: error?.localizedDescription) }
+        }
+    }
+
+    private func save(_ manager: NEFilterManager) async -> String? {
+        await withCheckedContinuation { continuation in
+            manager.saveToPreferences { error in continuation.resume(returning: error?.localizedDescription) }
+        }
+    }
+}

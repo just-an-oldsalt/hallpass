@@ -49,7 +49,7 @@ To change the policy, edit the profile in Jamf. When macOS installs the updated 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `ListURL` | string | none | HTTPS URL of the blocklist. When set, this URL is the main source. |
-| `ListPath` | string | `/Library/Application Support/SafeRoom/blocklist.txt` | Local blocklist. The path must be inside `/Library/Application Support/SafeRoom/`, which only root can write. Other paths are ignored. The file must be owned by root and must not be writable by group or others, or SafeRoom refuses it. The installer package creates the folder with the right owner. If `ListURL` is not set, SafeRoom reads this file. If the URL fails and no list is loaded yet, SafeRoom also reads it. |
+| `ListPath` | string | `/Library/Application Support/OldPass/blocklist.txt` | Local blocklist. The path must be inside `/Library/Application Support/OldPass/`, which only root can write. Other paths are ignored. The file must be owned by root and must not be writable by group or others, or SafeRoom refuses it. The installer package creates the folder with the right owner. If `ListURL` is not set, SafeRoom reads this file. If the URL fails and no list is loaded yet, SafeRoom also reads it. |
 | `ListSHA256URL` | string | none | URL of a file with the list's SHA-256 hash in hex. If set, SafeRoom downloads this file first at each check, and downloads the list only when the hash is not the hash of the list in use. If the hash does not match the download, SafeRoom rejects the download. |
 | `Auth` | dictionary | none | How to authenticate to `ListURL`. See the next section. |
 | `AllowList` | array of strings | empty | Domains that SafeRoom never blocks. The forms are the same as in the blocklist. |
@@ -66,7 +66,7 @@ To change the policy, edit the profile in Jamf. When macOS installs the updated 
 | `PermitOnly` | boolean | false | Answers NXDOMAIN for every name that is not on a permit list, `AllowList`, or the never-block set. Needs a `PermitList` with at least one usable entry, a `PermitListURL`, or a `PermitListPath`. See [Permit-only mode](#permit-only-mode). |
 | `PermitList` | array of strings | empty | With `PermitOnly`, the names that may resolve. The forms are the same as in the blocklist. The threat list still applies to these names. |
 | `PermitListURL` | string | none | HTTPS URL of a permit list, in the blocklist's line format. Its names add to `PermitList`. Needs `PermitOnly`. With this key, `PermitOnly` needs no inline `PermitList`. See [Permit list from a URL](#permit-list-from-a-url). |
-| `PermitListPath` | string | none | Local permit list, in the same format. The path must be inside `/Library/Application Support/SafeRoom/`, and the file rules for `ListPath` apply. Needs `PermitOnly`. If `PermitListURL` is not set, SafeRoom reads this file. If the URL fails and no permit list is loaded yet, SafeRoom also reads it. |
+| `PermitListPath` | string | none | Local permit list, in the same format. The path must be inside `/Library/Application Support/OldPass/`, and the file rules for `ListPath` apply. Needs `PermitOnly`. If `PermitListURL` is not set, SafeRoom reads this file. If the URL fails and no permit list is loaded yet, SafeRoom also reads it. |
 | `PermitListSHA256URL` | string | none | URL of a file with the permit list's SHA-256 hash, as `ListSHA256URL` does for the blocklist. |
 | `PermitListAuth` | dictionary | none | How to authenticate to `PermitListURL`. Same form as `Auth`, with its own token or certificate. |
 | `PermitFailOpen` | boolean | false | While a permit list URL or file is set and no permit list has loaded, SafeRoom denies nothing. With the default `false`, SafeRoom denies every name that is not always allowed until the first list loads. |
@@ -178,8 +178,8 @@ To build the list, start in monitor mode. With `MonitorOnly` and `PermitOnly` bo
 `PermitListPath` reads the permit list from a file on the Mac. No server is needed. A script or an MDM policy writes the file, and only root can change it. This example installs a list and loads it at once:
 
 ```sh
-sudo install -d -o root -g wheel -m 755 "/Library/Application Support/SafeRoom"
-sudo install -o root -g wheel -m 644 permit.txt "/Library/Application Support/SafeRoom/permit.txt"
+sudo install -d -o root -g wheel -m 755 "/Library/Application Support/OldPass"
+sudo install -o root -g wheel -m 644 permit.txt "/Library/Application Support/OldPass/permit.txt"
 sudo /Applications/SafeRoom.app/Contents/MacOS/SafeRoom --refresh
 ```
 
@@ -187,7 +187,7 @@ sudo /Applications/SafeRoom.app/Contents/MacOS/SafeRoom --refresh
 <key>PermitOnly</key>
 <true/>
 <key>PermitListPath</key>
-<string>/Library/Application Support/SafeRoom/permit.txt</string>
+<string>/Library/Application Support/OldPass/permit.txt</string>
 ```
 
 SafeRoom reads the file again every `RefreshSeconds`, so a change takes effect within that time. The minimum is 300 seconds. `SafeRoom --refresh` reads it sooner, at most once every 5 minutes. If the file is missing, writable by others, or has no usable name, SafeRoom keeps the last good list and reports the reason under `permitFeed`.
@@ -325,7 +325,7 @@ The app and the extension talk over XPC. Each side reads the code signature of t
 Run this command to watch SafeRoom:
 
 ```sh
-log stream --predicate 'subsystem == "com.oldsalt.saferoom"'
+log stream --predicate 'subsystem == "com.oldsalt.oldpass"'
 ```
 
 | Category | Content |

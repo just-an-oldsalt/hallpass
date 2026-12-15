@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Archive, Developer ID sign, notarize and staple SafeRoom.app.
+# Archive, Developer ID sign, notarize and staple OldPass.app.
 #
 #   tools/release.sh
 #
@@ -22,20 +22,22 @@
 #
 # ## The entitlement rewrite
 #
-# Development profiles offer `dns-proxy`. Developer ID profiles offer only
-# `dns-proxy-systemextension`. The entitlements files carry the first, so the
-# Debug build signs, and this script swaps in the second.
+# Development profiles offer `dns-proxy` and `content-filter-provider`.
+# Developer ID profiles offer only the `-systemextension` forms. The
+# entitlements files carry the plain values, so the Debug build signs, and
+# this script swaps in the Developer ID values. `content-filter-provider` is
+# Apple's entitlement for the filter data provider.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$HERE/tools/identity.sh"
-OUT="${OUT:-$HOME/Library/Caches/saferoom/release}"
+OUT="${OUT:-$HOME/Library/Caches/oldpass/release}"
 require_notary_profile
 IDENTITY="${IDENTITY:-$(find_identity "Developer ID Application")}"
 [[ -n "$IDENTITY" ]] || { echo "no Developer ID Application identity for team $TEAM_ID in the keychain" >&2; exit 1; }
 PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
-ARCHIVE="$OUT/SafeRoom.xcarchive"
-APP="$OUT/SafeRoom.app"
+ARCHIVE="$OUT/OldPass.xcarchive"
+APP="$OUT/OldPass.app"
 SYSEXT="$APP/Contents/Library/SystemExtensions/$EXT_ID.systemextension"
 
 # Path of the newest profile with this exact name.
@@ -59,7 +61,10 @@ resign() {
     cp "$profile" "$bundle/Contents/embedded.provisionprofile"
     codesign -d --entitlements - --xml "$bundle" > "$ents" 2>/dev/null
     plutil -convert xml1 "$ents"
-    sed -i '' 's#<string>dns-proxy</string>#<string>dns-proxy-systemextension</string>#' "$ents"
+    sed -i '' \
+        -e 's#<string>dns-proxy</string>#<string>dns-proxy-systemextension</string>#' \
+        -e 's#<string>content-filter-provider</string>#<string>content-filter-provider-systemextension</string>#' \
+        "$ents"
     /usr/libexec/PlistBuddy -c "Delete :com.apple.security.get-task-allow" "$ents" 2>/dev/null || true
     codesign --force --timestamp --options runtime \
         --entitlements "$ents" --sign "$IDENTITY" "$bundle"
@@ -67,7 +72,7 @@ resign() {
 
 cd "$HERE"
 xcodegen generate >/dev/null
-rm -rf "$ARCHIVE" "$APP" "$OUT/SafeRoom.zip"
+rm -rf "$ARCHIVE" "$APP" "$OUT/OldPass.zip"
 mkdir -p "$OUT"
 
 # DEV_CONTROLS=1 keeps the app's proxy buttons and -TestPolicy argument, for
@@ -81,12 +86,12 @@ fi
 
 echo "==> archive"
 xcodebuild archive -quiet \
-    -project SafeRoom.xcodeproj -scheme SafeRoom \
+    -project OldPass.xcodeproj -scheme OldPass \
     -destination 'generic/platform=macOS' \
     -archivePath "$ARCHIVE" ${EXTRA[@]+"${EXTRA[@]}"}
 
 echo "==> sign with $IDENTITY"
-ditto "$ARCHIVE/Products/Applications/SafeRoom.app" "$APP"
+ditto "$ARCHIVE/Products/Applications/OldPass.app" "$APP"
 # package.sh refuses an app with this marker. It goes in before the
 # re-sign, so the signature seals it.
 if [[ "${DEV_CONTROLS:-0}" == 1 ]]; then
@@ -97,8 +102,8 @@ resign "$APP" "$(profile_named "Mac Team Direct Provisioning Profile: $APP_ID")"
 codesign --verify --deep --strict "$APP"
 
 echo "==> notarize with profile $NOTARY_PROFILE"
-ditto -c -k --keepParent "$APP" "$OUT/SafeRoom.zip"
-xcrun notarytool submit "$OUT/SafeRoom.zip" --keychain-profile "$NOTARY_PROFILE" --wait
+ditto -c -k --keepParent "$APP" "$OUT/OldPass.zip"
+xcrun notarytool submit "$OUT/OldPass.zip" --keychain-profile "$NOTARY_PROFILE" --wait
 xcrun stapler staple "$APP"
 
 echo "==> checks"

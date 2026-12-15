@@ -10,7 +10,7 @@ import Testing
 
 @Test func readsKeys() {
     let p = ProviderPolicy([
-        "ListPath": "/Library/Application Support/SafeRoom/feeds/list.txt",
+        "ListPath": "/Library/Application Support/OldPass/feeds/list.txt",
         "ListURL": "https://intel.example.com/list.txt",
         "ListSHA256URL": "https://intel.example.com/list.txt.sha256",
         "AllowList": ["partner.com", "=exact.org", "bad..name", 42],
@@ -21,7 +21,7 @@ import Testing
         "Auth": ["Type": "Bearer", "Token": "s3cret"],
         "Unknown": true,
     ])
-    #expect(p.listPath == "/Library/Application Support/SafeRoom/feeds/list.txt")
+    #expect(p.listPath == "/Library/Application Support/OldPass/feeds/list.txt")
     #expect(p.listURL?.absoluteString == "https://intel.example.com/list.txt")
     #expect(p.listSHA256URL != nil)
     #expect(p.allowList == [DomainRule(name: "partner.com", match: .subtree), DomainRule(name: "exact.org", match: .exact)])
@@ -58,7 +58,7 @@ func urlSchemes(_ text: String, _ accepted: Bool) {
 }
 
 @Test(arguments: ["list.txt", "/tmp/list.txt", "/Users/Shared/list.txt",
-                  "/Library/Application Support/SafeRoom/../../../tmp/list.txt"])
+                  "/Library/Application Support/OldPass/../../../tmp/list.txt"])
 func listPathOutsideFolderIgnored(_ path: String) {
     #expect(ProviderPolicy(["ListPath": path]).listPath == ProviderPolicy.defaultListPath)
 }

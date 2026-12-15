@@ -87,16 +87,27 @@ final class DNSProxyProvider: NEDNSProxyProvider, NEAppProxyUDPFlowHandling, @un
                         list: p.list, lastAttempt: p.attempt, lastSuccessAt: p.lastSuccessAt,
                         nextRefreshAt: p.nextRefreshAt, consecutiveFailures: p.failures)
                 }
+                var values = counters.values
+                if let socket = ExtensionHooks.socketCounters.withLock({ $0 }) {
+                    let extra = socket.values
+                    if let n = extra.socketFlows { values.socketFlows = n }
+                    if let n = extra.socketBlocked { values.socketBlocked = n }
+                    if let n = extra.socketWouldBlock { values.socketWouldBlock = n }
+                } else {
+                    values = SocketMetrics.merge(into: values)
+                }
                 return ExtensionStatus(
                     version: Self.version, startedAt: startedAt, policy: summary, list: s.list,
                     lastAttempt: s.attempt, lastSuccessAt: s.lastSuccessAt, nextRefreshAt: s.nextRefreshAt,
-                    consecutiveFailures: s.failures, counters: counters.values, events: eventSummary,
+                    consecutiveFailures: s.failures, counters: values, events: eventSummary,
                     permitFeed: permitFeed)
             },
             refreshNow: {
                 let threat = await loader.refreshNow()
                 let permit = await permitLoader?.refreshNow() ?? false
-                return threat || permit
+                let hook = ExtensionHooks.refreshSockets.withLock { $0 }
+                let sockets = await hook?() ?? false
+                return threat || permit || sockets
             }))
         // Never fail the start because of the list: fail-open.
         completionHandler(nil)

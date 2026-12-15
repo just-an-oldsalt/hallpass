@@ -4,10 +4,10 @@
 # certificates in the keychain. Nothing personal is written in the repo.
 
 IDENTITY_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TEAM_ID=$(sed -n 's/^SAFEROOM_TEAM_ID *= *//p' "$IDENTITY_ROOT/Config/Identity.xcconfig")
-APP_ID=$(sed -n 's/^SAFEROOM_APP_ID *= *//p' "$IDENTITY_ROOT/Config/Identity.xcconfig")
-EXT_ID="$APP_ID.dnsproxy"
-[[ -n "$TEAM_ID" && -n "$APP_ID" ]] || { echo "Config/Identity.xcconfig must set SAFEROOM_TEAM_ID and SAFEROOM_APP_ID" >&2; exit 1; }
+TEAM_ID=$(sed -n 's/^OLDPASS_TEAM_ID *= *//p' "$IDENTITY_ROOT/Config/Identity.xcconfig")
+APP_ID=$(sed -n 's/^OLDPASS_APP_ID *= *//p' "$IDENTITY_ROOT/Config/Identity.xcconfig")
+EXT_ID="$APP_ID.netd"
+[[ -n "$TEAM_ID" && -n "$APP_ID" ]] || { echo "Config/Identity.xcconfig must set OLDPASS_TEAM_ID and OLDPASS_APP_ID" >&2; exit 1; }
 
 # shellcheck source=/dev/null
 [[ -f "$IDENTITY_ROOT/Config/signing.local" ]] && source "$IDENTITY_ROOT/Config/signing.local"

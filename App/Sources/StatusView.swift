@@ -9,6 +9,7 @@ import SwiftUI
 struct StatusView: View {
     let activator: ExtensionActivator
     let proxy: ProxyConfigurator
+    let filter: FilterConfigurator
     let monitor: StatusMonitor
     @State private var editing = false
     @State private var problem: String?
@@ -45,7 +46,7 @@ struct StatusView: View {
                         policy: s.policy, editable: access.canEdit, busy: proxy.saving, problem: problem,
                         edit: { editing = true }, turnOff: { turnOff() })
                 }
-                SystemSection(activator: activator, proxy: proxy, status: monitor.status)
+                SystemSection(activator: activator, proxy: proxy, filter: filter, status: monitor.status)
                 #if SAFEROOM_DEV_CONTROLS
                 DevSection(activator: activator, proxy: proxy)
                 #endif
@@ -67,7 +68,7 @@ struct StatusView: View {
         case .firstRun: "Choose a threat list below to turn on protection."
         case .user(enabled: false): "Protection is off. Turn it on below."
         case .user(enabled: true) where monitor.status == nil:
-            "Protection is on, but the system extension does not answer. Allow SafeRoom in System Settings > General > Login Items & Extensions."
+            "Protection is on, but the system extension does not answer. Allow Old Pass in System Settings > General > Login Items & Extensions."
         default: nil
         }
     }
@@ -97,8 +98,8 @@ private struct Header: View {
                     .frame(width: 72, height: 72)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("SafeRoom").font(.title.weight(.semibold))
-                    Text("DNS threat protection")
+                    Text("Old Pass").font(.title.weight(.semibold))
+                    Text("DNS and network protection")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -125,8 +126,8 @@ private struct Header: View {
         let list = status.list.map { "\($0.domainRules.formatted()) domains and \(($0.v4Ranges + $0.v6Ranges).formatted()) address ranges" }
         switch status.health() {
         case .ok where status.policy.monitorOnly == true:
-            let would = status.counters.wouldBlock ?? 0
-            return "Monitor mode: nothing is blocked. \(would.formatted()) lookups would have been blocked since the extension started."
+            let would = (status.counters.wouldBlock ?? 0) + (status.counters.socketWouldBlock ?? 0)
+            return "Monitor mode: nothing is blocked. \(would.formatted()) lookups and connections would have been blocked since the extension started."
         case .ok where status.policy.permitListCount != nil:
             return "Permit-only mode: only names on the permit list resolve. Blocking \(list ?? "the threat list"). The list is current."
         case .ok:
@@ -248,10 +249,10 @@ private struct Metrics: View {
                        label: "IP ranges", symbol: "point.3.connected.trianglepath.dotted")
             }
             if status.policy.monitorOnly == true {
-                Metric(value: (c.wouldBlock ?? 0).formatted(.number.notation(.compactName)),
+                Metric(value: ((c.wouldBlock ?? 0) + (c.socketWouldBlock ?? 0)).formatted(.number.notation(.compactName)),
                        label: "Would block", symbol: "eye.fill", tint: .orange)
             } else {
-                Metric(value: (c.blockedQueries + c.blockedAnswers).formatted(.number.notation(.compactName)),
+                Metric(value: (c.blockedQueries + c.blockedAnswers + (c.socketBlocked ?? 0)).formatted(.number.notation(.compactName)),
                        label: "Blocked", symbol: "hand.raised.fill", tint: .red)
             }
             Metric(value: c.queries.formatted(.number.notation(.compactName)),
@@ -338,7 +339,7 @@ private struct PolicySection: View {
                 .confirmationDialog("Turn off protection?", isPresented: $confirmingOff) {
                     Button("Turn Off", role: .destructive, action: turnOff)
                 } message: {
-                    Text("SafeRoom stops blocking until you turn it on again.")
+                    Text("Old Pass stops blocking until you turn it on again.")
                 }
                 if let problem { Text(problem).font(.callout).foregroundStyle(.red) }
             }
@@ -346,7 +347,7 @@ private struct PolicySection: View {
             Text("Policy")
         } footer: {
             if editable {
-                Label("Set on this Mac. No device management controls SafeRoom here.", systemImage: "person.crop.circle")
+                Label("Set on this Mac. No device management controls Old Pass here.", systemImage: "person.crop.circle")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Label("Set by your organization through device management.", systemImage: "building.2")
@@ -365,12 +366,14 @@ private struct PolicySection: View {
 private struct SystemSection: View {
     let activator: ExtensionActivator
     let proxy: ProxyConfigurator
+    let filter: FilterConfigurator
     let status: ExtensionStatus?
 
     var body: some View {
         Section("System") {
             Row("System extension", activator.state)
             Row("DNS proxy", status != nil ? "Running" : "Not answering")
+            Row("Socket filter", filter.state)
             if let status {
                 Row("Running since", status.startedAt.formatted(date: .abbreviated, time: .shortened))
                 Row("Version", status.version)
@@ -397,7 +400,7 @@ private struct DevSection: View {
         } header: {
             Label("Development build", systemImage: "hammer")
         } footer: {
-            Text("Not in fleet builds. Under MDM, the profile turns the proxy on.")
+            Text("Not in fleet builds. Under MDM, the profile turns the proxy on, and the app turns the socket filter on with it.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

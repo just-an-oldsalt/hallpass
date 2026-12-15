@@ -2,13 +2,13 @@
 
 # Old Pass
 
-**Planning fork of [SafeRoom](https://github.com/just-an-oldsalt/saferoom).** SafeRoom stays DNS-only; Old Pass adds **socket-level egress control** and (later) **Workshop-compatible network rules** for enterprise Mac fleets.
+**Fork of [SafeRoom](https://github.com/just-an-oldsalt/saferoom).** SafeRoom stays DNS-only. Old Pass adds **socket-level egress control** and, later, **Workshop-compatible network rules** for enterprise Mac fleets.
 
-This repository is a full copy of SafeRoom’s codebase **as of the fork**. Product rename, bundle IDs, and new extensions are not implemented yet. Until then, it still builds as SafeRoom under `com.oldsalt.saferoom`.
+Phase 0 and phase 1 are in the tree. The app is `com.oldsalt.oldpass`. One system extension, `com.oldsalt.oldpass.netd`, hosts the DNS proxy and a socket filter. Outbound TCP and UDP to listed IPv4 ranges is blocked. Domain-only list lines stay on the DNS path. The shared library is still the `SafeRoomCore` module.
 
 ## Status
 
-**Planning phase only** — no network filter implementation yet.
+**Phase 1:** list-driven IPv4 socket enforcement, plus the existing DNS proxy. Workshop rules are still planning only.
 
 Start here:
 

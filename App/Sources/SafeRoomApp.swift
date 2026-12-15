@@ -2,16 +2,18 @@ import NetworkExtension
 import SafeRoomCore
 import SwiftUI
 
-struct SafeRoomApp: App {
+struct OldPassApp: App {
     @State private var activator = ExtensionActivator()
     @State private var proxy = ProxyConfigurator()
+    @State private var filter = FilterConfigurator()
     @State private var monitor = StatusMonitor()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
-            StatusView(activator: activator, proxy: proxy, monitor: monitor)
+            StatusView(activator: activator, proxy: proxy, filter: filter, monitor: monitor)
                 .task {
+                    proxy.filter = filter
                     activator.activate()
                     #if SAFEROOM_DEV_CONTROLS
                     proxy.applyTestPolicy()
@@ -101,7 +103,7 @@ final class StatusMonitor {
          "list": {"source": "https://cookbook.oldsalt.zone/list.txt", "loadedAt": "\(t(-86_000))",
                   "domainRules": 234910, "v4Ranges": 1451, "v6Ranges": 241, "invalidLines": 0,
                   "memoryBytes": 2252800, "sha256Prefix": "9f2c41d07ab3e815"},
-         "policy": {"listURL": "https://cookbook.oldsalt.zone/list.txt", "listPath": "/Library/Application Support/SafeRoom/blocklist.txt",
+         "policy": {"listURL": "https://cookbook.oldsalt.zone/list.txt", "listPath": "/Library/Application Support/OldPass/blocklist.txt",
                     "sha256Check": true, "auth": "bearer", "refreshSeconds": 3600, "maxChangePercent": 0,
                     "allowListCount": 3, "neverBlockHostCount": 2}}
         """

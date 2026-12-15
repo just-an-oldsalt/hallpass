@@ -10,7 +10,7 @@ import SafeRoomCore
 /// Under MDM, the DNS Proxy payload sets the configuration and the window is
 /// read-only (`ConfigurationAccess`). Without MDM, the user picks a list in
 /// the app, and the app writes it here. macOS asks the user to allow it the
-/// first time ("SafeRoom would like to add proxy configurations").
+/// first time ("Old Pass would like to add proxy configurations").
 @Observable
 @MainActor
 final class ProxyConfigurator {
@@ -19,6 +19,10 @@ final class ProxyConfigurator {
     /// The settings in the app's configuration, when the app wrote it.
     private(set) var settings: UserSettings?
     private(set) var saving = false
+    /// Set by the app. When the proxy is enabled, the filter is enabled with
+    /// the same policy. Enterprise profiles turn the proxy on; this is what
+    /// turns the socket filter on with them.
+    var filter: FilterConfigurator?
 
     func refresh() {
         let manager = NEDNSProxyManager.shared()
@@ -28,6 +32,7 @@ final class ProxyConfigurator {
             let settings = found == .configured(byApp: true, enabled: manager.isEnabled)
                 ? UserSettings(configuration: config) : nil
             let detail = "protocol \(manager.providerProtocol == nil ? "none" : "present"), \(config.count) keys"
+            let enabled = manager.isEnabled
             Task { @MainActor in
                 if let error {
                     state = "Error: \(error.localizedDescription)"
@@ -41,6 +46,7 @@ final class ProxyConfigurator {
                 }
                 self.manager = found
                 self.settings = settings
+                if enabled { _ = await self.filter?.alignWithProxy(policy: config) }
             }
         }
     }
@@ -52,9 +58,16 @@ final class ProxyConfigurator {
     func save(_ settings: UserSettings, enabled: Bool) async -> String? {
         saving = true
         defer { saving = false }
-        let error = await write(settings.configuration, enabled: enabled)
+        let configuration = settings.configuration
+        if let error = await write(configuration, enabled: enabled) {
+            refresh()
+            return error
+        }
+        let filterError = enabled
+            ? await filter?.ensureEnabled(policy: configuration)
+            : await filter?.disable()
         refresh()
-        return error
+        return filterError
     }
 
     /// Turns the proxy on or off and keeps the settings.
@@ -67,14 +80,14 @@ final class ProxyConfigurator {
         if let error = await load(manager) { return error }
         let found = Self.found(manager)
         guard found.writable else {
-            return "This Mac's DNS proxy is set by device management. SafeRoom cannot change it."
+            return "This Mac's DNS proxy is set by device management. Old Pass cannot change it."
         }
         let wasEnabled = manager.isEnabled
         let proto = found == .none ? NEDNSProxyProviderProtocol() : manager.providerProtocol ?? NEDNSProxyProviderProtocol()
         proto.providerBundleIdentifier = ExtensionActivator.extensionID
         proto.providerConfiguration = configuration
         manager.providerProtocol = proto
-        manager.localizedDescription = "SafeRoom"
+        manager.localizedDescription = "Old Pass"
         // The provider reads its policy only when it starts. A running proxy
         // is turned off and on again to restart it. Two saves in quick
         // succession get merged into one update with no restart, so wait
@@ -114,9 +127,9 @@ final class ProxyConfigurator {
     /// writes that dictionary into the proxy configuration. The value is
     /// old-style plist text, and nothing is saved in the app's preferences:
     ///
-    ///     open /Applications/SafeRoom.app --args -TestPolicy \
+    ///     open /Applications/OldPass.app --args -TestPolicy \
     ///         '{ ListURL = "http://127.0.0.1:8765/list.txt"; Auth = { Type = bearer; Token = abc; }; }'
-    ///     open /Applications/SafeRoom.app --args -TestPolicy '{}'   # back to defaults
+    ///     open /Applications/OldPass.app --args -TestPolicy '{}'   # back to defaults
     ///
     /// A normal launch changes nothing. A configuration installed by MDM
     /// replaces this one.
@@ -175,12 +188,20 @@ final class ProxyConfigurator {
                 proto.providerBundleIdentifier = ExtensionActivator.extensionID
                 proto.providerConfiguration = Self.testPolicy
                 manager.providerProtocol = proto
-                manager.localizedDescription = "SafeRoom"
+                manager.localizedDescription = "Old Pass"
             }
             manager.isEnabled = enabled
             manager.saveToPreferences { [self] error in
                 Task { @MainActor in
-                    if let error { state = "Error: \(error.localizedDescription)" } else { refresh() }
+                    if let error {
+                        state = "Error: \(error.localizedDescription)"
+                    } else if enabled {
+                        _ = await self.filter?.alignWithProxy(policy: Self.testPolicy)
+                        refresh()
+                    } else {
+                        _ = await self.filter?.disable()
+                        refresh()
+                    }
                 }
             }
         }

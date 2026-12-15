@@ -14,7 +14,7 @@ public struct Identity: Sendable, Equatable {
         self.appID = appID
     }
 
-    public var extensionID: String { appID + ".dnsproxy" }
+    public var extensionID: String { appID + ".netd" }
     public var appGroup: String { "\(teamID).\(appID)" }
     /// The extension's NEMachServiceName. A sandboxed app may look up a Mach
     /// service only when its name starts with one of the app's groups.
@@ -33,14 +33,14 @@ public struct Identity: Sendable, Equatable {
 
     /// The identity of the running app or extension, read from its own code
     /// signature and bundle ID. The extension's bundle ID is the app's plus
-    /// ".dnsproxy".
+    /// ".netd".
     public static let current: Identity = {
         let bundleID = Bundle.main.bundleIdentifier ?? "unknown"
-        let appID = bundleID.hasSuffix(".dnsproxy") ? String(bundleID.dropLast(".dnsproxy".count)) : bundleID
+        let appID = bundleID.hasSuffix(".netd") ? String(bundleID.dropLast(".netd".count)) : bundleID
         return Identity(teamID: runningTeamID() ?? "UNSIGNED", appID: appID)
     }()
 
-    static func runningTeamID() -> String? {
+    public static func runningTeamID() -> String? {
         var code: SecCode?
         guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return nil }
         var staticCode: SecStaticCode?

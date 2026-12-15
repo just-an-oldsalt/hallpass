@@ -139,6 +139,14 @@ public struct ExtensionStatus: Codable, Sendable, Equatable {
         /// `PermitOnly`: lookups of names not on the permit list, denied or,
         /// in monitor mode, let through.
         public var notPermitted: Int?
+        /// Outbound TCP/UDP flows the socket filter judged. Nil until one is
+        /// seen, so a status from an older extension still decodes.
+        public var socketFlows: Int?
+        /// Flows dropped because the remote IPv4 was in a listed range.
+        public var socketBlocked: Int?
+        /// Monitor mode: outbound flows that matched a listed IPv4 and were
+        /// allowed through.
+        public var socketWouldBlock: Int?
 
         public init() {}
     }
@@ -267,6 +275,8 @@ extension ExtensionStatus {
             }
         }
         if policy.permitDenyEvents == false { parts.append("denials not reported") }
+        if let blocked = counters.socketBlocked, blocked > 0 { parts.append("\(blocked) socket blocks") }
+        if let would = counters.socketWouldBlock, would > 0 { parts.append("\(would) sockets would block") }
         if let lastSuccessAt { parts.append("list checked \(Self.stamp(lastSuccessAt))") }
         if consecutiveFailures > 0, let lastAttempt {
             parts.append("\(consecutiveFailures) failed: \(lastAttempt.detail ?? lastAttempt.result.rawValue)")
@@ -311,6 +321,9 @@ public final class FilterCounters: Sendable {
     let learnedBlocks = Atomic<Int>(0)
     let wouldBlock = Atomic<Int>(0)
     let notPermitted = Atomic<Int>(0)
+    let socketFlows = Atomic<Int>(0)
+    let socketBlocked = Atomic<Int>(0)
+    let socketWouldBlock = Atomic<Int>(0)
 
     public init() {}
 
@@ -324,6 +337,12 @@ public final class FilterCounters: Sendable {
         v.wouldBlock = would > 0 ? would : nil
         let denied = notPermitted.load(ordering: .relaxed)
         v.notPermitted = denied > 0 ? denied : nil
+        let flows = socketFlows.load(ordering: .relaxed)
+        v.socketFlows = flows > 0 ? flows : nil
+        let sockets = socketBlocked.load(ordering: .relaxed)
+        v.socketBlocked = sockets > 0 ? sockets : nil
+        let socketWould = socketWouldBlock.load(ordering: .relaxed)
+        v.socketWouldBlock = socketWould > 0 ? socketWould : nil
         return v
     }
 }

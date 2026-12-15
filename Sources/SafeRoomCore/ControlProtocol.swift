@@ -21,7 +21,7 @@ public enum ControlChannel {
     /// The extension answers, but no proxy runs. Under MDM, the usual cause
     /// is a payload that macOS refuses, and only `nesessionmanager` logs why.
     public static let proxyNotStarted = """
-        The extension is running, but the DNS proxy is not started. If MDM installs SafeRoom, \
+        The extension is running, but the DNS proxy is not started. If MDM installs Old Pass, \
         make sure that the DNS Proxy payload has ProviderDesignatedRequirement \
         (docs/mdm.md, "Deploy with Jamf Pro").
         """
