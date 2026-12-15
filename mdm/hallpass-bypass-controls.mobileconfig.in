@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Old Pass: close the common ways around a DNS proxy.
+  Hall Pass: close the common ways around a DNS proxy.
 
-  Old Pass sees plain DNS only. A browser with DNS over HTTPS (DoH) turned on,
+  Hall Pass sees plain DNS only. A browser with DNS over HTTPS (DoH) turned on,
   and iCloud Private Relay, send their lookups encrypted and past the proxy.
-  This profile turns those off. Deploy it with oldpass.mobileconfig.
+  This profile turns those off. Deploy it with hallpass.mobileconfig.
 
   This file is a template, and its .in name stops Jamf and macOS from
   accepting it. Upload the copy that tools/package.sh writes to the release
@@ -99,13 +99,13 @@
 		</dict>
 	</array>
 	<key>PayloadDisplayName</key>
-	<string>Old Pass bypass controls</string>
+	<string>Hall Pass bypass controls</string>
 	<key>PayloadDescription</key>
-	<string>Turns off browser DNS over HTTPS and iCloud Private Relay, so DNS lookups pass through Old Pass.</string>
+	<string>Turns off browser DNS over HTTPS and iCloud Private Relay, so DNS lookups pass through Hall Pass.</string>
 	<key>PayloadIdentifier</key>
 	<string>__APP_ID__.profile.bypass</string>
 	<key>PayloadOrganization</key>
-	<string>Old Pass</string>
+	<string>Hall Pass</string>
 	<key>PayloadScope</key>
 	<string>System</string>
 	<key>PayloadType</key>

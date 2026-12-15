@@ -17,7 +17,7 @@ Mirror list sync:
 | `RulesAuth` | Bearer or mTLS (reuse `Auth` patterns) |
 | `RulesRefreshSeconds` | Minimum 300 s, same discipline as list |
 
-Store last-good rules on disk in `/Library/Application Support/OldPass/rules.json` (name TBD). Status JSON adds `rules: { state, count, sha256Prefix, ignoredKeys }`.
+Store last-good rules on disk in `/Library/Application Support/HallPass/rules.json` (name TBD). Status JSON adds `rules: { state, count, sha256Prefix, ignoredKeys }`.
 
 **Feed compilation:** `list.txt` still produces **generated rules** (tag `feed:threat`, low rank, silent deny). MDM JSON merges in the same store.
 
@@ -94,15 +94,15 @@ Those need signing ID / team ID matchers + allow rules with higher rank than fee
 Workshop supports CDHash process keys. Implementation options:
 
 1. **Defer** — enterprise uses team/signing ID only.
-2. **Correlate with ES** — far out of scope unless Old Pass also ships execution control.
+2. **Correlate with ES** — far out of scope unless Hall Pass also ships execution control.
 
 Do not promise CDHash in phase 2 without ES.
 
 ## Workshop / Santa integration reality
 
-Public Santa repo includes **stubs** and XPC to a **private** network extension ([PR #741](https://github.com/northpolesec/santa/pull/741)). Old Pass implements its own extension; rule **files** can align, not necessarily the same Mach/XPC protocol.
+Public Santa repo includes **stubs** and XPC to a **private** network extension ([PR #741](https://github.com/northpolesec/santa/pull/741)). Hall Pass implements its own extension; rule **files** can align, not necessarily the same Mach/XPC protocol.
 
-Fleets running Santa + Old Pass simultaneously would be unusual (overlap). If both needed, treat as separate products with documented conflict (like SafeRoom vs Old Pass DNS).
+Fleets running Santa + Hall Pass simultaneously would be unusual (overlap). If both needed, treat as separate products with documented conflict (like SafeRoom vs Hall Pass DNS).
 
 ## Testing (phase 2 exit)
 

@@ -66,7 +66,7 @@ public enum SocketMetrics: Sendable {
     }
 
     private static func runningAppID() -> String {
-        let bundleID = Bundle.main.bundleIdentifier ?? "com.oldsalt.oldpass"
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.oldsalt.hallpass"
         if bundleID.hasSuffix(".netd") { return String(bundleID.dropLast(".netd".count)) }
         return bundleID
     }

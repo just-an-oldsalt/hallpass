@@ -17,8 +17,8 @@ struct SetupSection: View {
                       systemImage: firstRun ? "list.bullet.rectangle.portrait" : "shield.slash")
                     .font(.headline)
                 Text(firstRun
-                     ? "Old Pass blocks lookups for the domains on a threat list, and outbound connections to listed IPv4 addresses. The free cookbook list needs no account. You can change the list at any time."
-                     : "Old Pass does not check lookups now. Turn protection on to block the domains on your list again.")
+                     ? "Hall Pass blocks lookups for the domains on a threat list, and outbound connections to listed IPv4 addresses. The free cookbook list needs no account. You can change the list at any time."
+                     : "Hall Pass does not check lookups now. Turn protection on to block the domains on your list again.")
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
@@ -37,7 +37,7 @@ struct SetupSection: View {
                     Text(problem).font(.callout).foregroundStyle(.red).textSelection(.enabled)
                 }
                 if firstRun {
-                    Text("macOS asks you to allow Old Pass to add a proxy configuration. Click Allow.")
+                    Text("macOS asks you to allow Hall Pass to add a proxy configuration. Click Allow.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -113,7 +113,7 @@ struct SourceEditor: View {
                     DisclosureGroup("Advanced: report blocks to a server") {
                         TextField("Event address", text: $settings.eventURL, prompt: Text("Starts with https://"))
                         SecureField("Event token", text: $settings.eventToken, prompt: Text("Optional"))
-                        Text("Old Pass sends each blocked lookup to this address: the name, the app that asked, and this Mac's name and serial number.")
+                        Text("Hall Pass sends each blocked lookup to this address: the name, the app that asked, and this Mac's name and serial number.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }

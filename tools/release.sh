@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Archive, Developer ID sign, notarize and staple OldPass.app.
+# Archive, Developer ID sign, notarize and staple HallPass.app.
 #
 #   tools/release.sh
 #
@@ -31,13 +31,13 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$HERE/tools/identity.sh"
-OUT="${OUT:-$HOME/Library/Caches/oldpass/release}"
+OUT="${OUT:-$HOME/Library/Caches/hallpass/release}"
 require_notary_profile
 IDENTITY="${IDENTITY:-$(find_identity "Developer ID Application")}"
 [[ -n "$IDENTITY" ]] || { echo "no Developer ID Application identity for team $TEAM_ID in the keychain" >&2; exit 1; }
 PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
-ARCHIVE="$OUT/OldPass.xcarchive"
-APP="$OUT/OldPass.app"
+ARCHIVE="$OUT/HallPass.xcarchive"
+APP="$OUT/HallPass.app"
 SYSEXT="$APP/Contents/Library/SystemExtensions/$EXT_ID.systemextension"
 
 # Path of the newest profile with this exact name.
@@ -72,7 +72,7 @@ resign() {
 
 cd "$HERE"
 xcodegen generate >/dev/null
-rm -rf "$ARCHIVE" "$APP" "$OUT/OldPass.zip"
+rm -rf "$ARCHIVE" "$APP" "$OUT/HallPass.zip"
 mkdir -p "$OUT"
 
 # DEV_CONTROLS=1 keeps the app's proxy buttons and -TestPolicy argument, for
@@ -86,12 +86,12 @@ fi
 
 echo "==> archive"
 xcodebuild archive -quiet \
-    -project OldPass.xcodeproj -scheme OldPass \
+    -project HallPass.xcodeproj -scheme HallPass \
     -destination 'generic/platform=macOS' \
     -archivePath "$ARCHIVE" ${EXTRA[@]+"${EXTRA[@]}"}
 
 echo "==> sign with $IDENTITY"
-ditto "$ARCHIVE/Products/Applications/OldPass.app" "$APP"
+ditto "$ARCHIVE/Products/Applications/HallPass.app" "$APP"
 # package.sh refuses an app with this marker. It goes in before the
 # re-sign, so the signature seals it.
 if [[ "${DEV_CONTROLS:-0}" == 1 ]]; then
@@ -102,8 +102,8 @@ resign "$APP" "$(profile_named "Mac Team Direct Provisioning Profile: $APP_ID")"
 codesign --verify --deep --strict "$APP"
 
 echo "==> notarize with profile $NOTARY_PROFILE"
-ditto -c -k --keepParent "$APP" "$OUT/OldPass.zip"
-xcrun notarytool submit "$OUT/OldPass.zip" --keychain-profile "$NOTARY_PROFILE" --wait
+ditto -c -k --keepParent "$APP" "$OUT/HallPass.zip"
+xcrun notarytool submit "$OUT/HallPass.zip" --keychain-profile "$NOTARY_PROFILE" --wait
 xcrun stapler staple "$APP"
 
 echo "==> checks"

@@ -1,10 +1,10 @@
-<img src="docs/images/icon.png" width="96" alt="Old Pass icon">
+<img src="docs/images/icon.png" width="96" alt="Hall Pass icon">
 
-# Old Pass
+# Hall Pass
 
-**Fork of [SafeRoom](https://github.com/just-an-oldsalt/saferoom).** SafeRoom stays DNS-only. Old Pass adds **socket-level egress control** and, later, **Workshop-compatible network rules** for enterprise Mac fleets.
+**Fork of [SafeRoom](https://github.com/just-an-oldsalt/saferoom).** SafeRoom stays DNS-only. Hall Pass adds **socket-level egress control** and, later, **Workshop-compatible network rules** for enterprise Mac fleets.
 
-Phase 0 and phase 1 are in the tree. The app is `com.oldsalt.oldpass`. One system extension, `com.oldsalt.oldpass.netd`, hosts the DNS proxy and a socket filter. Outbound TCP and UDP to listed IPv4 ranges is blocked. Domain-only list lines stay on the DNS path. The shared library is still the `SafeRoomCore` module.
+Phase 0 and phase 1 are in the tree. The app is `com.oldsalt.hallpass`. One system extension, `com.oldsalt.hallpass.netd`, hosts the DNS proxy and a socket filter. Outbound TCP and UDP to listed IPv4 ranges is blocked. Domain-only list lines stay on the DNS path. The shared library is still the `SafeRoomCore` module.
 
 ## Status
 
@@ -24,7 +24,7 @@ Start here:
 
 ## Relationship to SafeRoom
 
-| | SafeRoom | Old Pass |
+| | SafeRoom | Hall Pass |
 |--|----------|----------|
 | Scope | DNS threat lists, permit-only, MDM | Same list pipeline **plus** IP/socket enforcement and app-scoped rules |
 | Audience | Simple enterprise + optional app-only setup | Enterprise MDM (no consumer “prompt” roadmap) |
@@ -39,4 +39,4 @@ make test
 make open
 ```
 
-Identity is `Config/Identity.xcconfig` (`OLDPASS_TEAM_ID`, `OLDPASS_APP_ID`). See [docs/building.md](docs/building.md).
+Identity is `Config/Identity.xcconfig` (`HALLPASS_TEAM_ID`, `HALLPASS_APP_ID`). See [docs/building.md](docs/building.md).

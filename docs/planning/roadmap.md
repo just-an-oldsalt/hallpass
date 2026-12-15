@@ -2,9 +2,9 @@
 
 ## Phase 0 — Rename and extension shell (no policy logic)
 
-Goal: **Old Pass** identity in Xcode, MDM templates, and logs; one system extension target prepared for two provider types; CI still green.
+Goal: **Hall Pass** identity in Xcode, MDM templates, and logs; one system extension target prepared for two provider types; CI still green.
 
-- [ ] `com.oldsalt.oldpass` app + `com.oldsalt.oldpass.netd` system extension (names TBD in [rename-from-saferoom.md](rename-from-saferoom.md))
+- [ ] `com.oldsalt.hallpass` app + `com.oldsalt.hallpass.netd` system extension (names TBD in [rename-from-saferoom.md](rename-from-saferoom.md))
 - [ ] Duplicate/adapt MDM: system extensions allowlist, DNS proxy, **web content filter**
 - [ ] `NEFilterDataProvider` stub that passes all flows (proves MDM + load path)
 - [ ] Status/`--jamf` reports filter loaded vs DNS only
@@ -37,7 +37,7 @@ Goal: **Same threat list as SafeRoom** additionally blocks **outbound TCP/UDP to
 
 ### Exit criteria
 
-1. `curl` / `nc` to a **listed IPv4** succeeds with Old Pass off, fails with Old Pass on, **without DNS**.
+1. `curl` / `nc` to a **listed IPv4** succeeds with Hall Pass off, fails with Hall Pass on, **without DNS**.
 2. DNS blocking for listed domains still matches SafeRoom behavior.
 3. Jamf/status shows list health **and** filter health.
 4. VPN reconnect test documented (pass/fail with remediation).

@@ -1,9 +1,9 @@
-// The identity Old Pass is built and signed under. These two lines are the
+// The identity Hall Pass is built and signed under. These two lines are the
 // only place it is written down: the code, the entitlements, the release
 // scripts, and the MDM files all derive their names from them.
 //
-// To build Old Pass under your organization, set your Apple Developer team ID
+// To build Hall Pass under your organization, set your Apple Developer team ID
 // and a bundle ID you own, then follow docs/building.md.
 
-OLDPASS_TEAM_ID = 346JJCHZP7
-OLDPASS_APP_ID = com.oldsalt.oldpass
+HALLPASS_TEAM_ID = 346JJCHZP7
+HALLPASS_APP_ID = com.oldsalt.hallpass

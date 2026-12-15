@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Old Pass: system extension approval, DNS proxy, and socket filter.
+  Hall Pass: system extension approval, DNS proxy, and socket filter.
 
   Install through MDM, as a device (computer-level) profile. macOS accepts the
   System Extensions payload only from MDM.
@@ -9,13 +9,13 @@
   This file is a template, and its .in name stops Jamf and macOS from
   accepting it. Do not upload it. tools/package.sh fills in __TEAM_ID__,
   __APP_ID__, __EXT_ID__ and __EXT_REQUIREMENT__, and writes
-  oldpass.mobileconfig to the release folder. Upload that copy.
+  hallpass.mobileconfig to the release folder. Upload that copy.
 
   Before you deploy:
   - Replace the ProviderConfiguration values with your own (docs/mdm.md).
   - Generate new PayloadUUID values (uuidgen) for your organization.
 
-  The Old Pass app must be in /Applications, and must launch once (for
+  The Hall Pass app must be in /Applications, and must launch once (for
   example from a Jamf policy) to submit the extension. This profile then
   approves it with no prompt.
 -->
@@ -35,11 +35,11 @@
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>PayloadDisplayName</key>
-			<string>Old Pass system extension</string>
+			<string>Hall Pass system extension</string>
 			<!-- true lets users approve OTHER system extensions, such as
 			     the Karabiner-Elements driver. false blocks every system
 			     extension on the Mac that no profile lists (docs/mdm.md).
-			     Old Pass's own approval does not depend on this key. -->
+			     Hall Pass's own approval does not depend on this key. -->
 			<key>AllowUserOverrides</key>
 			<true/>
 			<key>AllowedSystemExtensions</key>
@@ -50,7 +50,7 @@
 				</array>
 			</dict>
 			<!-- No AllowedSystemExtensionTypes key: it would approve every
-			     network extension from the team, not only Old Pass's. -->
+			     network extension from the team, not only Hall Pass's. -->
 			<key>NonRemovableSystemExtensions</key>
 			<dict>
 				<key>__TEAM_ID__</key>
@@ -60,7 +60,7 @@
 			</dict>
 		</dict>
 
-		<!-- 2. Turn on the DNS proxy and give it the Old Pass policy. The
+		<!-- 2. Turn on the DNS proxy and give it the Hall Pass policy. The
 		        extension receives ProviderConfiguration at each start. -->
 		<dict>
 			<key>PayloadType</key>
@@ -72,7 +72,7 @@
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>PayloadDisplayName</key>
-			<string>Old Pass DNS proxy</string>
+			<string>Hall Pass DNS proxy</string>
 			<key>AppBundleIdentifier</key>
 			<string>__APP_ID__</string>
 			<key>ProviderBundleIdentifier</key>
@@ -88,13 +88,13 @@
 				<key>ListURL</key>
 				<string>https://intel.example.com/oldpass/blocklist.txt</string>
 				<!-- Optional. A file with the list's SHA-256 in hex. If set,
-				     Old Pass downloads this small file at each check, and
+				     Hall Pass downloads this small file at each check, and
 				     downloads the list only when the hash changed. -->
 				<key>ListSHA256URL</key>
 				<string>https://intel.example.com/oldpass/blocklist.txt.sha256</string>
 				<!-- Used when ListURL fails and no list is loaded yet. -->
 				<key>ListPath</key>
-				<string>/Library/Application Support/OldPass/blocklist.txt</string>
+				<string>/Library/Application Support/HallPass/blocklist.txt</string>
 				<key>Auth</key>
 				<dict>
 					<key>Type</key>
@@ -147,9 +147,9 @@
 				<!-- For a permit list in a file or on a server, instead of or
 				     besides PermitList, add these keys (docs/mdm.md,
 				     "Permit list from a URL"). PermitOnly must be true, or
-				     Old Pass ignores them.
+				     Hall Pass ignores them.
 				       PermitListPath          string, a file in
-				                               /Library/Application Support/OldPass/
+				                               /Library/Application Support/HallPass/
 				       PermitListURL           string, https
 				       PermitListSHA256URL     string, https
 				       PermitListAuth          dictionary, same form as Auth
@@ -184,7 +184,7 @@
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>PayloadDisplayName</key>
-			<string>Old Pass socket filter</string>
+			<string>Hall Pass socket filter</string>
 			<key>FilterType</key>
 			<string>Plugin</string>
 			<key>PluginBundleID</key>
@@ -194,7 +194,7 @@
 			<key>FilterDataProviderDesignatedRequirement</key>
 			<string>__EXT_REQUIREMENT__</string>
 			<key>UserDefinedName</key>
-			<string>Old Pass</string>
+			<string>Hall Pass</string>
 			<key>FilterSockets</key>
 			<true/>
 			<key>FilterPackets</key>
@@ -210,7 +210,7 @@
 				<key>ListSHA256URL</key>
 				<string>https://intel.example.com/oldpass/blocklist.txt.sha256</string>
 				<key>ListPath</key>
-				<string>/Library/Application Support/OldPass/blocklist.txt</string>
+				<string>/Library/Application Support/HallPass/blocklist.txt</string>
 				<key>Auth</key>
 				<dict>
 					<key>Type</key>
@@ -257,13 +257,13 @@
 		</dict>
 	</array>
 	<key>PayloadDisplayName</key>
-	<string>Old Pass</string>
+	<string>Hall Pass</string>
 	<key>PayloadDescription</key>
-	<string>Approves the Old Pass system extension, turns on its DNS proxy, and filters outbound sockets to listed IPv4 addresses.</string>
+	<string>Approves the Hall Pass system extension, turns on its DNS proxy, and filters outbound sockets to listed IPv4 addresses.</string>
 	<key>PayloadIdentifier</key>
 	<string>__APP_ID__.profile</string>
 	<key>PayloadOrganization</key>
-	<string>Old Pass</string>
+	<string>Hall Pass</string>
 	<key>PayloadScope</key>
 	<string>System</string>
 	<key>PayloadType</key>

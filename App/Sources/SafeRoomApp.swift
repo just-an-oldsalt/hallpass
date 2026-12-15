@@ -2,7 +2,7 @@ import NetworkExtension
 import SafeRoomCore
 import SwiftUI
 
-struct OldPassApp: App {
+struct HallPassApp: App {
     @State private var activator = ExtensionActivator()
     @State private var proxy = ProxyConfigurator()
     @State private var filter = FilterConfigurator()
@@ -103,7 +103,7 @@ final class StatusMonitor {
          "list": {"source": "https://cookbook.oldsalt.zone/list.txt", "loadedAt": "\(t(-86_000))",
                   "domainRules": 234910, "v4Ranges": 1451, "v6Ranges": 241, "invalidLines": 0,
                   "memoryBytes": 2252800, "sha256Prefix": "9f2c41d07ab3e815"},
-         "policy": {"listURL": "https://cookbook.oldsalt.zone/list.txt", "listPath": "/Library/Application Support/OldPass/blocklist.txt",
+         "policy": {"listURL": "https://cookbook.oldsalt.zone/list.txt", "listPath": "/Library/Application Support/HallPass/blocklist.txt",
                     "sha256Check": true, "auth": "bearer", "refreshSeconds": 3600, "maxChangePercent": 0,
                     "allowListCount": 3, "neverBlockHostCount": 2}}
         """

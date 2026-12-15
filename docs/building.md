@@ -11,7 +11,7 @@ This page explains how to build, sign, and package SafeRoom with your own Apple 
 
 ## Steps
 
-1. In `Config/Identity.xcconfig`, set `OLDPASS_TEAM_ID` to your team ID and `OLDPASS_APP_ID` to a bundle ID that you own, for example `com.example.oldpass`. The code, the entitlements, the scripts, and the MDM files all derive their names from these two lines.
+1. In `Config/Identity.xcconfig`, set `HALLPASS_TEAM_ID` to your team ID and `HALLPASS_APP_ID` to a bundle ID that you own, for example `com.example.hallpass`. The code, the entitlements, the scripts, and the MDM files all derive their names from these two lines.
 2. Create a notarytool keychain profile:
 
    ```sh
@@ -27,7 +27,7 @@ This page explains how to build, sign, and package SafeRoom with your own Apple 
    make release package
    ```
 
-The release folder is `~/Library/Caches/oldpass/release`. It holds the signed and notarized package. Its `mdm/` folder holds the two profiles and the Jamf extension attribute, with your team ID, bundle IDs, and code signature requirements filled in. Upload those copies, not the files in this repository, which hold placeholders.
+The release folder is `~/Library/Caches/hallpass/release`. It holds the signed and notarized package. Its `mdm/` folder holds the two profiles and the Jamf extension attribute, with your team ID, bundle IDs, and code signature requirements filled in. Upload those copies, not the files in this repository, which hold placeholders.
 
 `make package` stops with an error if a rendered file still holds a placeholder, or if the profile's `ProviderDesignatedRequirement` does not match the extension in the package. It shows a warning if the profile still holds the sample policy values. You can replace those values in the profile or in your MDM.
 
@@ -40,11 +40,11 @@ The release scripts find your certificates in the keychain by team ID, so no nam
 To test a policy without MDM, pass it to a development build. The keys are in [mdm.md](mdm.md). This command turns on permit-only mode in monitor mode, with a local permit list:
 
 ```sh
-open /Applications/OldPass.app --args -TestPolicy '<dict>
+open /Applications/HallPass.app --args -TestPolicy '<dict>
     <key>ListURL</key><string>https://cookbook.oldsalt.zone/list.txt</string>
     <key>MonitorOnly</key><true/>
     <key>PermitOnly</key><true/>
-    <key>PermitListPath</key><string>/Library/Application Support/OldPass/permit.txt</string>
+    <key>PermitListPath</key><string>/Library/Application Support/HallPass/permit.txt</string>
 </dict>'
 ```
 

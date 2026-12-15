@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Old Pass</string>
+	<string>Hall Pass</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -40,12 +40,12 @@
 		<true/>
 	</dict>
 	<key>NSSystemExtensionUsageDescription</key>
-	<string>Old Pass filters DNS lookups and outbound connections to addresses on your organization's threat list.</string>
+	<string>Hall Pass filters DNS lookups and outbound connections to addresses on your organization's threat list.</string>
 	<key>NetworkExtension</key>
 	<dict>
 		<!-- Must start with an app group the extension is entitled to. -->
 		<key>NEMachServiceName</key>
-		<string>$(OLDPASS_TEAM_ID).$(OLDPASS_APP_ID).netd</string>
+		<string>$(HALLPASS_TEAM_ID).$(HALLPASS_APP_ID).netd</string>
 		<key>NEProviderClasses</key>
 		<dict>
 			<key>com.apple.networkextension.dns-proxy</key>

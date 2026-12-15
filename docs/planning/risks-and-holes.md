@@ -66,7 +66,7 @@ Unchanged from SafeRoom: hosts file bypasses DNS proxy; socket phase 1 still blo
 
 **Hole:** Traffic exits VPN interface; filter may see wrong interface or bypass corporate path.
 
-**Mitigation:** Test matrix per major VPN clients (SafeRoom already has VPN DNS notes). May need `includeAllNetworks`-style MDM on VPN payloads outside Old Pass scope.
+**Mitigation:** Test matrix per major VPN clients (SafeRoom already has VPN DNS notes). May need `includeAllNetworks`-style MDM on VPN payloads outside Hall Pass scope.
 
 ## Policy and operations
 
@@ -112,7 +112,7 @@ Cannot reuse their binary; only file format alignment.
 
 ### Workshop subscription features
 
-Santa network extension gated on Workshop in NPS product. Old Pass is independent; no dependency.
+Santa network extension gated on Workshop in NPS product. Hall Pass is independent; no dependency.
 
 ## Product / fork
 
@@ -122,7 +122,7 @@ Santa network extension gated on Workshop in NPS product. Old Pass is independen
 
 **Mitigation:** Keep `list.txt` compatible; extend format only with optional lines; document in cookbook when socket enforcement ships.
 
-### Co-install SafeRoom + Old Pass
+### Co-install SafeRoom + Hall Pass
 
 **Broken** for DNS. Document uninstall.
 

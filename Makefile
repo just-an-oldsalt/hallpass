@@ -1,9 +1,9 @@
-# Old Pass. The .xcodeproj is generated from project.yml and not committed.
+# Hall Pass. The .xcodeproj is generated from project.yml and not committed.
 .PHONY: open project test app release package icon bench clean
 
 ## Generate the project and open it.
 open: project
-	open OldPass.xcodeproj
+	open HallPass.xcodeproj
 
 project:
 	xcodegen generate
@@ -12,14 +12,14 @@ project:
 #
 # The scratch path is outside the repo because ~/Documents is iCloud-synced,
 # and synced files carry FinderInfo that codesign refuses on test bundles.
-SPM_SCRATCH ?= $(HOME)/Library/Caches/oldpass/spm
+SPM_SCRATCH ?= $(HOME)/Library/Caches/hallpass/spm
 
 test:
 	swift test --scratch-path "$(SPM_SCRATCH)"
 
 ## Debug build of app and extension (signed with Apple Development).
 app: project
-	xcodebuild -project OldPass.xcodeproj -scheme OldPass \
+	xcodebuild -project HallPass.xcodeproj -scheme HallPass \
 		-destination 'platform=macOS' -allowProvisioningUpdates build
 
 ## Developer ID archive, notarize and staple. Identity: Config/Identity.xcconfig
@@ -43,10 +43,10 @@ icon:
 	tools/icon.sh
 
 bench:
-	swift build -c release --package-path Benchmarks --scratch-path "$(HOME)/Library/Caches/oldpass/bench"
+	swift build -c release --package-path Benchmarks --scratch-path "$(HOME)/Library/Caches/hallpass/bench"
 	@for s in $(BENCH_SIZES); do \
-		"$$(swift build -c release --package-path Benchmarks --scratch-path "$(HOME)/Library/Caches/oldpass/bench" --show-bin-path)/bench" $${s%%:*} $${s##*:}; \
+		"$$(swift build -c release --package-path Benchmarks --scratch-path "$(HOME)/Library/Caches/hallpass/bench" --show-bin-path)/bench" $${s%%:*} $${s##*:}; \
 	done
 
 clean:
-	rm -rf OldPass.xcodeproj .build
+	rm -rf HallPass.xcodeproj .build

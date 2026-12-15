@@ -16,7 +16,7 @@ Reuse SafeRoom’s:
 Policy reaches the filter extension via the same mechanisms as DNS (exact transport TBD in phase 0 spike):
 
 1. **Preferred:** Duplicate policy keys into web content filter `VendorConfig` (MDM one profile, two payloads).
-2. **Fallback:** App writes `policy.plist` + `blocklist.compiled` to `/Library/Application Support/OldPass/`; both providers watch the same files.
+2. **Fallback:** App writes `policy.plist` + `blocklist.compiled` to `/Library/Application Support/HallPass/`; both providers watch the same files.
 
 ## Data plane
 

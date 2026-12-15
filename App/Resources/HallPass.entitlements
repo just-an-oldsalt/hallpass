@@ -13,7 +13,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>$(OLDPASS_TEAM_ID).$(OLDPASS_APP_ID)</string>
+		<string>$(HALLPASS_TEAM_ID).$(HALLPASS_APP_ID)</string>
 	</array>
 </dict>
 </plist>
