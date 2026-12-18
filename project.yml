@@ -15,7 +15,7 @@ configFiles:
   Release: Config/Identity.xcconfig
 
 packages:
-  SafeRoomCore:
+  HallpassCore:
     path: .
 
 settings:
@@ -34,15 +34,15 @@ targets:
   Hallpass:
     type: application
     platform: macOS
-    sources: [App/Sources, App/Assets.xcassets]
+    sources: [App/Sources, App/Shared, App/Assets.xcassets]
     dependencies:
       # Embedding a system-extension target puts it in
       # Contents/Library/SystemExtensions, which is the only place
       # OSSystemExtensionRequest looks.
       - target: HallpassNetd
       # For the XPC protocol and the status format.
-      - package: SafeRoomCore
-        product: SafeRoomCore
+      - package: HallpassCore
+        product: HallpassCore
     settings:
       base:
         PRODUCT_NAME: Hallpass
@@ -56,15 +56,31 @@ targets:
       # a release only with `make release DEV_CONTROLS=1`.
       configs:
         Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG SAFEROOM_DEV_CONTROLS"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG HALLPASS_DEV_CONTROLS"
+
+  HallpassAgent:
+    type: application
+    platform: macOS
+    sources: [App/Agent, App/Shared]
+    dependencies:
+      - package: HallpassCore
+        product: HallpassCore
+    settings:
+      base:
+        PRODUCT_NAME: Hallpass Agent
+        PRODUCT_BUNDLE_IDENTIFIER: $(HALLPASS_APP_ID).agent
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Hallpass Agent
+        INFOPLIST_KEY_LSUIElement: YES
+        CODE_SIGN_ENTITLEMENTS: App/Resources/HallpassAgent.entitlements
 
   HallpassNetd:
     type: system-extension
     platform: macOS
     sources: [Extension/Sources]
     dependencies:
-      - package: SafeRoomCore
-        product: SafeRoomCore
+      - package: HallpassCore
+        product: HallpassCore
     settings:
       base:
         # The extension's bundle ID must start with the app's.
@@ -82,8 +98,9 @@ schemes:
       targets:
         Hallpass: all
         HallpassNetd: all
+        HallpassAgent: all
     test:
       targets:
-        - package: SafeRoomCore/SafeRoomCoreTests
+        - package: HallpassCore/HallpassCoreTests
     archive:
       config: Release

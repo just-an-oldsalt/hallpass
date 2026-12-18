@@ -1,5 +1,6 @@
 import Foundation
-import SafeRoomCore
+import HallpassCore
+import Synchronization
 
 /// Entry point. The command-line modes run and exit before any window or
 /// app object exists, so a Jamf extension attribute (running as root, with
@@ -12,6 +13,13 @@ import SafeRoomCore
 /// --refresh   download or read the list now, then print the status as JSON
 /// --activate  submit the system extension and wait for the answer, for a
 ///             package post-install script
+/// --enable-cookbook
+///             write the DNS proxy and filter configuration and turn them on
+/// --enable-local-monitor
+///             turn on with /Library/Application Support/Hallpass/blocklist.txt
+///             and MonitorOnly (needs `make install-test-list`)
+/// --enable-local
+///             same list, enforcement on (blocks example.com and 198.51.100.1)
 @main
 enum Main {
     static func main() {
@@ -24,9 +32,38 @@ enum Main {
             exit(CommandLineTool.status(refresh: true))
         } else if args.contains("--activate") {
             exit(CommandLineTool.activate())
+        } else if args.contains("--enable-cookbook") {
+            exit(CommandLineTool.enable(UserSettings()))
+        } else if args.contains("--enable-local-monitor") {
+            exit(CommandLineTool.enable(.localMonitorTest))
+        } else if args.contains("--enable-local") {
+            var local = UserSettings.localMonitorTest
+            local.monitorOnly = false
+            exit(CommandLineTool.enable(local))
         }
+        #if HALLPASS_DEV_CONTROLS
+        consumeTestPolicyArgument()
+        #endif
         HallpassApp.main()
     }
+
+    #if HALLPASS_DEV_CONTROLS
+    /// `-TestPolicy` followed by an XML property list or `{}` for defaults.
+    private static func consumeTestPolicyArgument() {
+        let args = Array(CommandLine.arguments.dropFirst())
+        guard let index = args.firstIndex(of: "-TestPolicy"), index + 1 < args.count else { return }
+        let raw = args[index + 1]
+        if raw == "{}" {
+            UserDefaults.standard.set([String: Any](), forKey: "TestPolicy")
+            return
+        }
+        guard let data = raw.data(using: .utf8),
+              let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
+              let policy = plist as? [String: Any]
+        else { return }
+        UserDefaults.standard.set(policy, forKey: "TestPolicy")
+    }
+    #endif
 }
 
 enum CommandLineTool {
@@ -69,6 +106,33 @@ enum CommandLineTool {
         return activator.result ?? 1
     }
 
+    /// Exit 0 when the proxy and filter are enabled, 1 on failure.
+    static func enable(_ settings: UserSettings) -> Int32 {
+        for problem in settings.problems {
+            printError(problem)
+            return 1
+        }
+        if settings.source == .localFile {
+            let path = settings.listPath
+            guard FileManager.default.isReadableFile(atPath: path) else {
+                printError("missing or unreadable list at \(path); run make install-test-list")
+                return 1
+            }
+        }
+        let runner = CommandLineEnabler()
+        runner.start(settings)
+        let deadline = Date().addingTimeInterval(120)
+        while !runner.finished, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        }
+        if let result = runner.code {
+            print("hallpass: \(runner.text)")
+            return result
+        }
+        printError("timed out enabling protection")
+        return 1
+    }
+
     /// While the extension restarts, the connection fails at once with
     /// "Couldn't communicate with a helper application". Try again for about
     /// five seconds before giving up. A timeout is not retried: it already
@@ -89,6 +153,35 @@ enum CommandLineTool {
 }
 
 import SystemExtensions
+
+/// Turns the DNS proxy and socket filter on with the same code path as the app.
+final class CommandLineEnabler: @unchecked Sendable {
+    private let outcome = Mutex<(code: Int32?, text: String)>((nil, ""))
+
+    nonisolated var finished: Bool { outcome.withLock { $0.code != nil } }
+    nonisolated var code: Int32? { outcome.withLock { $0.code } }
+    nonisolated var text: String { outcome.withLock { $0.text } }
+
+    nonisolated func start(_ settings: UserSettings) {
+        Task { @MainActor in
+            let proxy = ProxyConfigurator()
+            let filter = FilterConfigurator()
+            proxy.filter = filter
+            if let error = await proxy.save(settings, enabled: true) {
+                finish(1, "enable failed: \(error)")
+            } else {
+                finish(0, "protection enabled")
+            }
+        }
+    }
+
+    private nonisolated func finish(_ code: Int32, _ text: String) {
+        outcome.withLock {
+            guard $0.code == nil else { return }
+            $0 = (code, text)
+        }
+    }
+}
 
 /// The same request as the window's activator, without a window.
 ///

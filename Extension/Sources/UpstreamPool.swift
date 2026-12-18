@@ -1,6 +1,6 @@
 import Foundation
 import Network
-import SafeRoomCore
+import HallpassCore
 
 /// One UDP connection per resolver, shared by every client flow.
 ///
@@ -46,7 +46,7 @@ final class UpstreamPool: @unchecked Sendable {
         }
     }
 
-    private let queue = DispatchQueue(label: "saferoom.upstream")
+    private let queue = DispatchQueue(label: "hallpass.upstream")
     /// The connection that new queries to each resolver use.
     private var upstreams: [NWEndpoint: Upstream] = [:]
     /// Replaced connections that still wait for answers to their queries.

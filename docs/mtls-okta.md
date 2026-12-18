@@ -1,6 +1,6 @@
 # Client certificate (mTLS) download
 
-This page describes how SafeRoom can download its list from a server that requires a TLS client certificate. The design target is the Okta Device Trust certificate. The certificate identifies the managed device to the list server.
+This page describes how Hallpass can download its list from a server that requires a TLS client certificate. The design target is the Okta Device Trust certificate. The certificate identifies the managed device to the list server.
 
 This path is not tested. The project has no Okta environment. The bearer-token path and the local-file path are tested.
 
@@ -37,7 +37,7 @@ To find out, run one test on a managed Mac. Set the policy above, start the prox
 
 ## Fallback design
 
-If the extension cannot use the certificate, the SafeRoom app can download the list instead. The app runs as the signed-in user, and that user can see the login keychain.
+If the extension cannot use the certificate, the Hallpass app can download the list instead. The app runs as the signed-in user, and that user can see the login keychain.
 
 The app cannot hand the file over through the app group container. Each user has a separate app group container, and the extension, as root, sees a different folder from the app.
 

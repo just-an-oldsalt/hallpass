@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 import Network
 @preconcurrency import NetworkExtension
-import SafeRoomCore
+import HallpassCore
 import Synchronization
 
 /// Socket-level enforcement for listed IPv4 ranges. Uses the same list
@@ -48,7 +48,9 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         case .allow:
             return .allow()
         case .drop(let ip), .wouldDrop(let ip):
-            Log.provider.notice("\(verdict.logLabel, privacy: .public) \(Self.log(ip), privacy: .public)")
+            let ipText = Self.log(ip)
+            Log.provider.notice("\(verdict.logLabel, privacy: .public) \(ipText, privacy: .public)")
+            Log.socketBlocked(ip: ipText, app: nil, monitoring: socket.isMonitorOnly)
             if socket.isMonitorOnly {
                 return .allow()
             }
@@ -56,7 +58,7 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         }
     }
 
-    private static func log(_ ip: SafeRoomCore.IPAddress) -> String {
+    private static func log(_ ip: HallpassCore.IPAddress) -> String {
         switch ip {
         case .v4(let n):
             let o1 = UInt8((n >> 24) & 0xff), o2 = UInt8((n >> 16) & 0xff)
@@ -82,7 +84,7 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         }
     }
 
-    private static func remoteIPv4(_ flow: NEFilterFlow) -> SafeRoomCore.IPAddress? {
+    private static func remoteIPv4(_ flow: NEFilterFlow) -> HallpassCore.IPAddress? {
         guard let socketFlow = flow as? NEFilterSocketFlow, let endpoint = socketFlow.remoteFlowEndpoint else {
             return nil
         }

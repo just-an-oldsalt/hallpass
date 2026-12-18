@@ -1,7 +1,7 @@
 import Foundation
 @preconcurrency import NetworkExtension
 import Observation
-import SafeRoomCore
+import HallpassCore
 
 /// Installs the socket content filter that pairs with the DNS proxy.
 @Observable

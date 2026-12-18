@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Archive, Developer ID sign, notarize and staple Hallpass.app.
+# Archive, Developer ID sign, notarize and staple Hallpass.app and Hallpass Agent.app.
 #
 #   tools/release.sh
 #
@@ -38,6 +38,7 @@ IDENTITY="${IDENTITY:-$(find_identity "Developer ID Application")}"
 PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 ARCHIVE="$OUT/Hallpass.xcarchive"
 APP="$OUT/Hallpass.app"
+AGENT="$OUT/Hallpass Agent.app"
 SYSEXT="$APP/Contents/Library/SystemExtensions/$EXT_ID.systemextension"
 
 # Path of the newest profile with this exact name.
@@ -55,6 +56,11 @@ profile_named() {
     echo "$best"
 }
 
+# Same as `profile_named`, but empty when missing (agent profile is easy to forget on first export).
+profile_named_optional() {
+    profile_named "$1" 2>/dev/null || true
+}
+
 # Re-sign one bundle with its current entitlements, rewritten for Developer ID.
 resign() {
     local bundle="$1" profile="$2" ents="$OUT/$(basename "$1").entitlements"
@@ -70,9 +76,29 @@ resign() {
         --entitlements "$ents" --sign "$IDENTITY" "$bundle"
 }
 
+# Agent has no network-extension entitlements; archive entitlements are enough
+# when the Developer ID direct profile is not on disk yet.
+resign_agent() {
+    local bundle="$1"
+    local profile
+    profile=$(profile_named_optional "Mac Team Direct Provisioning Profile: $AGENT_ID")
+    if [[ -n "$profile" ]]; then
+        resign "$bundle" "$profile"
+        return
+    fi
+    echo "==> no Developer ID profile for $AGENT_ID; signing with archive entitlements" >&2
+    echo "    (Xcode export once with HallpassAgent in the scheme to add the profile)" >&2
+    local ents="$OUT/$(basename "$1").entitlements"
+    codesign -d --entitlements - --xml "$bundle" > "$ents" 2>/dev/null
+    plutil -convert xml1 "$ents"
+    /usr/libexec/PlistBuddy -c "Delete :com.apple.security.get-task-allow" "$ents" 2>/dev/null || true
+    codesign --force --timestamp --options runtime \
+        --entitlements "$ents" --sign "$IDENTITY" "$bundle"
+}
+
 cd "$HERE"
 xcodegen generate >/dev/null
-rm -rf "$ARCHIVE" "$APP" "$OUT/Hallpass.zip"
+rm -rf "$ARCHIVE" "$APP" "$AGENT" "$OUT/Hallpass-release.zip"
 mkdir -p "$OUT"
 
 # DEV_CONTROLS=1 keeps the app's proxy buttons and -TestPolicy argument, for
@@ -81,7 +107,7 @@ mkdir -p "$OUT"
 EXTRA=()
 if [[ "${DEV_CONTROLS:-0}" == 1 ]]; then
     echo "==> DEV_CONTROLS=1: development build, not for fleet use"
-    EXTRA=('SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) SAFEROOM_DEV_CONTROLS')
+    EXTRA=('SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) HALLPASS_DEV_CONTROLS')
 fi
 
 echo "==> archive"
@@ -92,24 +118,38 @@ xcodebuild archive -quiet \
 
 echo "==> sign with $IDENTITY"
 ditto "$ARCHIVE/Products/Applications/Hallpass.app" "$APP"
+ARCHIVE_AGENT="$ARCHIVE/Products/Applications/Hallpass Agent.app"
+[[ -d "$ARCHIVE_AGENT" ]] || { echo "no $ARCHIVE_AGENT in archive: scheme must build HallpassAgent" >&2; exit 1; }
+ditto "$ARCHIVE_AGENT" "$AGENT"
 # package.sh refuses an app with this marker. It goes in before the
 # re-sign, so the signature seals it.
 if [[ "${DEV_CONTROLS:-0}" == 1 ]]; then
-    /usr/libexec/PlistBuddy -c "Add :SafeRoomDevControls bool true" "$APP/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Add :HallpassDevControls bool true" "$APP/Contents/Info.plist"
 fi
 resign "$SYSEXT" "$(profile_named "Mac Team Direct Provisioning Profile: $EXT_ID")"
 resign "$APP" "$(profile_named "Mac Team Direct Provisioning Profile: $APP_ID")"
+resign_agent "$AGENT"
 codesign --verify --deep --strict "$APP"
+codesign --verify --deep --strict "$AGENT"
 
 echo "==> notarize with profile $NOTARY_PROFILE"
-ditto -c -k --keepParent "$APP" "$OUT/Hallpass.zip"
-xcrun notarytool submit "$OUT/Hallpass.zip" --keychain-profile "$NOTARY_PROFILE" --wait
+STAGE="$OUT/notarize-staging/Applications"
+rm -rf "$OUT/notarize-staging"
+mkdir -p "$STAGE"
+ditto "$APP" "$STAGE/Hallpass.app"
+ditto "$AGENT" "$STAGE/Hallpass Agent.app"
+ditto -c -k "$OUT/notarize-staging/Applications" "$OUT/Hallpass-release.zip"
+xcrun notarytool submit "$OUT/Hallpass-release.zip" --keychain-profile "$NOTARY_PROFILE" --wait
 xcrun stapler staple "$APP"
+xcrun stapler staple "$AGENT"
 
 echo "==> checks"
 spctl --assess --type execute --verbose "$APP"
+spctl --assess --type execute --verbose "$AGENT"
 codesign -d --entitlements - "$SYSEXT" 2>/dev/null | grep -A2 networkextension
 
 echo
-echo "Release app: $APP"
-echo "Install: cp -R \"$APP\" /Applications/ and launch it once."
+echo "Release apps:"
+echo "  $APP"
+echo "  $AGENT"
+echo "Install both in /Applications/, launch Hallpass once, then Hallpass Agent for menu bar alerts."

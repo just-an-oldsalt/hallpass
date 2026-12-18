@@ -134,7 +134,7 @@ Keep LICENSE and note fork provenance in README.
 
 **Hole:** Without `ConfiguredBy = app`, testing requires MDM or dev profiles every time.
 
-**Mitigation:** Keep `SAFEROOM_DEV_CONTROLS`-style debug policy injection during development; not shipped to fleets.
+**Mitigation:** Keep `HALLPASS_DEV_CONTROLS`-style debug policy injection during development; not shipped to fleets.
 
 ## Unknowns (need spike to close)
 

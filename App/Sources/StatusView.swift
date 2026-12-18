@@ -1,5 +1,5 @@
 import AppKit
-import SafeRoomCore
+import HallpassCore
 import SwiftUI
 
 /// The app window: the extension's health, the list in use, and the policy.
@@ -37,17 +37,19 @@ struct StatusView: View {
             Form {
                 if access == .firstRun || access == .user(enabled: false) {
                     SetupSection(firstRun: access == .firstRun, busy: proxy.saving, problem: problem,
-                                 turnOn: { turnOn() }, edit: { editing = true })
+                                 turnOn: { turnOn() },
+                                 turnOnLocalMonitor: { turnOnLocalMonitor() },
+                                 edit: { editing = true })
                 }
                 if let s = monitor.status {
-                    Section { Metrics(status: s) }
+                    ProtectionSection(status: s)
                     ListSection(status: s)
                     PolicySection(
                         policy: s.policy, editable: access.canEdit, busy: proxy.saving, problem: problem,
                         edit: { editing = true }, turnOff: { turnOff() })
                 }
                 SystemSection(activator: activator, proxy: proxy, filter: filter, status: monitor.status)
-                #if SAFEROOM_DEV_CONTROLS
+                #if HALLPASS_DEV_CONTROLS
                 DevSection(activator: activator, proxy: proxy)
                 #endif
             }
@@ -77,6 +79,15 @@ struct StatusView: View {
         Task { problem = await proxy.save(proxy.settings ?? UserSettings(), enabled: true) }
     }
 
+    private func turnOnLocalMonitor() {
+        let path = UserSettings.localMonitorTest.listPath
+        guard FileManager.default.isReadableFile(atPath: path) else {
+            problem = "The list file is missing or not readable. From the Hallpass repository run: make install-test-list"
+            return
+        }
+        Task { problem = await proxy.save(.localMonitorTest, enabled: true) }
+    }
+
     private func turnOff() {
         Task { problem = await proxy.setUserEnabled(false) }
     }
@@ -87,7 +98,7 @@ struct StatusView: View {
 private struct Header: View {
     let status: ExtensionStatus?
     let problem: String?
-    /// Replaces the problem text while the user has not turned SafeRoom on.
+    /// Replaces the problem text while the user has not turned Hallpass on.
     let note: String?
 
     var body: some View {
@@ -230,53 +241,89 @@ private struct Banner: View {
     }
 }
 
-// MARK: - Metrics
+// MARK: - Protection
 
-private struct Metrics: View {
+private struct ProtectionSection: View {
     let status: ExtensionStatus
 
     var body: some View {
-        let c = status.counters
-        HStack(spacing: 10) {
-            Metric(value: (status.list?.domainRules ?? 0).formatted(.number.notation(.compactName)),
-                   label: "Domains", symbol: "globe")
+        Section {
+            let c = status.counters
+            let monitor = status.policy.monitorOnly == true
+            HStack(alignment: .top, spacing: 12) {
+                ProtectionCard(
+                    title: "DNS",
+                    symbol: "globe",
+                    tint: .blue,
+                    headline: monitor
+                        ? (c.wouldBlock ?? 0).formatted(.number.notation(.compactName))
+                        : (c.blockedQueries + c.blockedAnswers).formatted(.number.notation(.compactName)),
+                    headlineLabel: monitor ? "Would block" : "Blocked lookups",
+                    lines: [
+                        ("Checked", c.queries.formatted(.number.notation(.compactName))),
+                        ("Domains in list", (status.list?.domainRules ?? 0).formatted(.number.notation(.compactName))),
+                    ])
+                ProtectionCard(
+                    title: "Network",
+                    symbol: "point.3.connected.trianglepath.dotted",
+                    tint: .teal,
+                    headline: monitor
+                        ? (c.socketWouldBlock ?? 0).formatted(.number.notation(.compactName))
+                        : (c.socketBlocked ?? 0).formatted(.number.notation(.compactName)),
+                    headlineLabel: monitor ? "Would block" : "Blocked connections",
+                    lines: [
+                        ("Flows seen", (c.socketFlows ?? 0).formatted(.number.notation(.compactName))),
+                        ("IPv4 ranges", (status.list?.v4Ranges ?? 0).formatted(.number.notation(.compactName))),
+                    ])
+            }
+            .padding(.vertical, 4)
             if status.policy.permitListCount != nil {
-                Metric(value: (c.notPermitted ?? 0).formatted(.number.notation(.compactName)),
-                       label: status.policy.monitorOnly == true ? "Not permitted" : "Denied",
-                       symbol: "nosign", tint: .orange)
-            } else {
-                Metric(value: ((status.list?.v4Ranges ?? 0) + (status.list?.v6Ranges ?? 0)).formatted(.number.notation(.compactName)),
-                       label: "IP ranges", symbol: "point.3.connected.trianglepath.dotted")
+                LabeledContent("Permit-only") {
+                    Text(monitor ? "Not permitted (monitor)" : "Denied by permit list")
+                        .foregroundStyle(.secondary)
+                }
             }
-            if status.policy.monitorOnly == true {
-                Metric(value: ((c.wouldBlock ?? 0) + (c.socketWouldBlock ?? 0)).formatted(.number.notation(.compactName)),
-                       label: "Would block", symbol: "eye.fill", tint: .orange)
-            } else {
-                Metric(value: (c.blockedQueries + c.blockedAnswers + (c.socketBlocked ?? 0)).formatted(.number.notation(.compactName)),
-                       label: "Blocked", symbol: "hand.raised.fill", tint: .red)
-            }
-            Metric(value: c.queries.formatted(.number.notation(.compactName)),
-                   label: "Lookups checked", symbol: "magnifyingglass")
+        } header: {
+            Text("Activity since the extension started")
+        } footer: {
+            Text("DNS blocks domain lookups on port 53. Network blocks outbound TCP and UDP to listed IPv4 addresses. Domain lines do not affect sockets yet.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 4)
     }
 }
 
-private struct Metric: View {
-    let value: String
-    let label: String
+private struct ProtectionCard: View {
+    let title: String
     let symbol: String
-    var tint: Color = .accentColor
+    let tint: Color
+    let headline: String
+    let headlineLabel: String
+    let lines: [(String, String)]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: symbol).foregroundStyle(tint).font(.callout)
-            Text(value).font(.title2.weight(.semibold).monospacedDigit())
-            Text(label).font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 10) {
+            Label(title, systemImage: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(tint)
+            Text(headline)
+                .font(.title.weight(.bold).monospacedDigit())
+            Text(headlineLabel)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Divider()
+            ForEach(lines, id: \.0) { label, value in
+                HStack {
+                    Text(label).font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(value).font(.caption.monospacedDigit())
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+        .padding(14)
+        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(tint.opacity(0.22)))
     }
 }
 
@@ -368,9 +415,10 @@ private struct SystemSection: View {
     let proxy: ProxyConfigurator
     let filter: FilterConfigurator
     let status: ExtensionStatus?
+    @State private var agentNote: String?
 
     var body: some View {
-        Section("System") {
+        Section {
             Row("System extension", activator.state)
             Row("DNS proxy", status != nil ? "Running" : "Not answering")
             Row("Socket filter", filter.state)
@@ -378,11 +426,29 @@ private struct SystemSection: View {
                 Row("Running since", status.startedAt.formatted(date: .abbreviated, time: .shortened))
                 Row("Version", status.version)
             }
+            if AgentLauncher.agentAppURL() != nil {
+                Button("Open menu bar agent") {
+                    if !AgentLauncher.launchIfNeeded() {
+                        agentNote = "Could not start Hallpass Agent."
+                    } else {
+                        agentNote = nil
+                    }
+                }
+                if let agentNote {
+                    Text(agentNote).font(.caption).foregroundStyle(.red)
+                }
+            }
+        } header: {
+            Text("System")
+        } footer: {
+            Text("Hallpass Agent runs in the menu bar for local alerts when something is blocked. Install Hallpass Agent.app next to Hallpass.app in /Applications.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 }
 
-#if SAFEROOM_DEV_CONTROLS
+#if HALLPASS_DEV_CONTROLS
 private struct DevSection: View {
     let activator: ExtensionActivator
     let proxy: ProxyConfigurator

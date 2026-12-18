@@ -1,4 +1,4 @@
-import SafeRoomCore
+import HallpassCore
 import Synchronization
 
 /// What the two providers in this process share.

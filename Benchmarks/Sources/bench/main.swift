@@ -1,6 +1,6 @@
 import Darwin
 import Foundation
-import SafeRoomCore
+import HallpassCore
 
 // bench <domains> <cidrs>: one size per process, so peak memory is clean.
 let domainCount = Int(CommandLine.arguments[1])!

@@ -1,8 +1,8 @@
 import Foundation
-import SafeRoomCore
+import HallpassCore
 import Synchronization
 
-/// Serves `SafeRoomControl` on the extension's Mach service, for the app
+/// Serves `HallpassControl` on the extension's Mach service, for the app
 /// window and the app's `--status` and `--jamf` modes.
 ///
 /// One listener per process, started in main.swift. Each proxy start
@@ -24,7 +24,7 @@ final class ControlServer: NSObject, NSXPCListenerDelegate, @unchecked Sendable 
     func start() {
         // Only code signed by our team may connect. macOS checks this before
         // the delegate sees the connection.
-        listener.setConnectionCodeSigningRequirement(ControlChannel.appRequirement)
+        listener.setConnectionCodeSigningRequirement(ControlChannel.clientAppRequirement)
         listener.delegate = self
         listener.resume()
         Log.provider.notice("control listener on \(ControlChannel.machServiceName, privacy: .public)")
@@ -35,7 +35,7 @@ final class ControlServer: NSObject, NSXPCListenerDelegate, @unchecked Sendable 
     }
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
-        connection.exportedInterface = NSXPCInterface(with: SafeRoomControl.self)
+        connection.exportedInterface = NSXPCInterface(with: HallpassControl.self)
         connection.exportedObject = Handler(
             server: self, caller: "uid=\(connection.effectiveUserIdentifier) pid=\(connection.processIdentifier)")
         connection.resume()
@@ -44,7 +44,7 @@ final class ControlServer: NSObject, NSXPCListenerDelegate, @unchecked Sendable 
 
     fileprivate func current() -> Source? { source.withLock { $0 } }
 
-    private final class Handler: NSObject, SafeRoomControl, Sendable {
+    private final class Handler: NSObject, HallpassControl, Sendable {
         let server: ControlServer
         let caller: String
 
@@ -70,6 +70,12 @@ final class ControlServer: NSObject, NSXPCListenerDelegate, @unchecked Sendable 
                 Log.provider.notice("refresh requested by \(caller, privacy: .public): \(ran ? "ran" : "refused (too soon or already running)", privacy: .public)")
                 reply(await Self.encode(source?.status()))
             }
+        }
+
+        func alertsSinceSequence(_ sequence: UInt64, reply: @escaping (Data) -> Void) {
+            nonisolated(unsafe) let reply = reply
+            let batch = LocalAlertFeed.shared.since(sequence)
+            reply((try? AlertBatch.encoder.encode(batch)) ?? Data())
         }
 
         /// Empty data means the proxy is not running in this process.

@@ -1,5 +1,5 @@
 import os
-import SafeRoomCore
+import HallpassCore
 
 /// Unified-log categories. Block events are the SOC signal, so their fields are
 /// `.public`: without that, the unified log redacts them as <private> and a
@@ -7,11 +7,11 @@ import SafeRoomCore
 ///
 ///     log stream --predicate 'subsystem == "<app bundle ID>"'
 enum Log {
-    static let provider = Logger(subsystem: SafeRoom.logSubsystem, category: "provider")
-    static let list = Logger(subsystem: SafeRoom.logSubsystem, category: "list")
-    static let flow = Logger(subsystem: SafeRoom.logSubsystem, category: "flow")
-    static let block = Logger(subsystem: SafeRoom.logSubsystem, category: "block")
-    static let event = Logger(subsystem: SafeRoom.logSubsystem, category: "event")
+    static let provider = Logger(subsystem: Hallpass.logSubsystem, category: "provider")
+    static let list = Logger(subsystem: Hallpass.logSubsystem, category: "list")
+    static let flow = Logger(subsystem: Hallpass.logSubsystem, category: "flow")
+    static let block = Logger(subsystem: Hallpass.logSubsystem, category: "block")
+    static let event = Logger(subsystem: Hallpass.logSubsystem, category: "event")
 
     /// Text from the network or a list, made safe for a log line. A name
     /// with a newline in it could otherwise forge a second "blocked" line
@@ -33,6 +33,9 @@ enum Log {
         let name = clean(name), rule = clean(rule), app = clean(app)
         block.notice(
             "blocked query name=\(name, privacy: .public) type=\(type, privacy: .public) rule=\(rule, privacy: .public) app=\(app, privacy: .public) via=\(transport, privacy: .public)")
+        LocalAlertFeed.shared.record(
+            kind: .dnsBlocked, title: "Blocked DNS lookup",
+            subtitle: "\(displayApp(app)) tried \(name)", app: app)
     }
 
     /// `PermitOnly`. Its own verbs, so a SIEM rule that alerts on threat
@@ -42,6 +45,9 @@ enum Log {
         let name = clean(name), app = clean(app)
         block.notice(
             "\(verb, privacy: .public) name=\(name, privacy: .public) type=\(type, privacy: .public) reason=notPermitted app=\(app, privacy: .public) via=\(transport, privacy: .public)")
+        LocalAlertFeed.shared.record(
+            kind: monitoring ? .deniedWould : .denied, title: monitoring ? "Would deny lookup" : "Denied lookup",
+            subtitle: "\(displayApp(app)) tried \(name)", app: app)
     }
 
     /// Monitor mode. The verb differs from a block, so a SIEM rule that
@@ -63,5 +69,25 @@ enum Log {
         }
         block.notice(
             "\(verb, privacy: .public) name=\(name, privacy: .public) \(detail, privacy: .public) app=\(app, privacy: .public) via=\(transport, privacy: .public)")
+        let monitoring = verb.hasPrefix("would")
+        LocalAlertFeed.shared.record(
+            kind: monitoring ? .dnsWouldBlock : .dnsBlocked,
+            title: monitoring ? "Would block DNS answer" : "Blocked DNS answer",
+            subtitle: "\(displayApp(app)) — \(clean(name))", app: app)
+    }
+
+    static func socketBlocked(ip: String, app: String?, monitoring: Bool) {
+        let appLabel = app.map { displayApp(clean($0)) } ?? "A process"
+        LocalAlertFeed.shared.record(
+            kind: monitoring ? .socketWouldBlock : .socketBlocked,
+            title: monitoring ? "Would block connection" : "Blocked connection",
+            subtitle: "\(appLabel) to \(ip)", app: app)
+    }
+
+    private static func displayApp(_ signingID: String) -> String {
+        if let colon = signingID.lastIndex(of: ":") {
+            return String(signingID[signingID.index(after: colon)...])
+        }
+        return signingID
     }
 }

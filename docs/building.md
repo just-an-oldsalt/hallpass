@@ -1,6 +1,6 @@
-# Build SafeRoom under your organization
+# Build Hallpass under your organization
 
-This page explains how to build, sign, and package SafeRoom with your own Apple Developer account. Do this before you deploy SafeRoom across a fleet. The published binaries are signed by the maintainer, and your fleet must not depend on someone else's account.
+This page explains how to build, sign, and package Hallpass with your own Apple Developer account. Do this before you deploy Hallpass across a fleet. The published binaries are signed by the maintainer, and your fleet must not depend on someone else's account.
 
 ## What you need
 
@@ -19,7 +19,7 @@ This page explains how to build, sign, and package SafeRoom with your own Apple 
    ```
 
 3. Copy `Config/signing.local.example` to `Config/signing.local`, and set `NOTARY_PROFILE` to the profile name from step 2. Git ignores this file.
-4. Create the Developer ID provisioning profiles once. In Xcode, run `make open`, choose Product > Archive, then Distribute App > Custom > Developer ID > Export. When the profiles expire, do this step again.
+4. Create the Developer ID provisioning profiles once. In Xcode, run `make open`, archive the **Hallpass** scheme, then Distribute App > Custom > Developer ID > Export. You need direct profiles for **`com.oldsalt.hallpass`**, **`com.oldsalt.hallpass.netd`**, and **`com.oldsalt.hallpass.agent`** (archive once with the Hallpass scheme so all three targets build). When the profiles expire, export again.
 5. Build:
 
    ```sh
@@ -27,7 +27,9 @@ This page explains how to build, sign, and package SafeRoom with your own Apple 
    make release package
    ```
 
-The release folder is `~/Library/Caches/hallpass/release`. It holds the signed and notarized package. Its `mdm/` folder holds the two profiles and the Jamf extension attribute, with your team ID, bundle IDs, and code signature requirements filled in. Upload those copies, not the files in this repository, which hold placeholders.
+The release folder is `~/Library/Caches/hallpass/release`. It holds the signed and notarized **Hallpass.app**, **Hallpass Agent.app**, and **Hallpass-&lt;version&gt;.pkg** (both apps in `/Applications`). Its `mdm/` folder holds the two profiles and the Jamf extension attribute, with your team ID, bundle IDs, and code signature requirements filled in. Upload those copies, not the files in this repository, which hold placeholders.
+
+After install, the package starts **Hallpass Agent** once for the logged-in user (menu bar, local block notifications). Users can enable **Open at login** in the agent menu.
 
 `make package` stops with an error if a rendered file still holds a placeholder, or if the profile's `ProviderDesignatedRequirement` does not match the extension in the package. It shows a warning if the profile still holds the sample policy values. You can replace those values in the profile or in your MDM.
 
@@ -48,10 +50,12 @@ open /Applications/Hallpass.app --args -TestPolicy '<dict>
 </dict>'
 ```
 
-Use the XML form when the policy holds a boolean. In the older `{ Key = value; }` form, `true` is read as a string, and SafeRoom ignores it. Quit the app window first, because a running app does not read new arguments.
+Use the XML form when the policy holds a boolean. In the older `{ Key = value; }` form, `true` is read as a string, and Hallpass ignores it. Quit the app window first, because a running app does not read new arguments.
 
 To serve a list from the same Mac, run `tools/list-server.py`, and use an `http://127.0.0.1` URL.
 
-A proxy configuration written by an earlier development build has no `ConfiguredBy` key, so the window shows that Mac as managed. To fix it, click Remove in a development build's window, or delete SafeRoom in System Settings > Network > Filters & Proxies. A fleet build then shows the first run. The dev controls now add `ConfiguredBy = app` unless the test policy sets the key.
+For a root-owned local file without MDM, run `make install-test-list`, then in the app choose **Try local test list (monitor mode)** or pick **Local file on this Mac** in the list editor (with **Monitor only** if you want no blocks yet).
+
+A proxy configuration written by an earlier development build has no `ConfiguredBy` key, so the window shows that Mac as managed. To fix it, click Remove in a development build's window, or delete Hallpass in System Settings > Network > Filters & Proxies. A fleet build then shows the first run. The dev controls now add `ConfiguredBy = app` unless the test policy sets the key.
 
 Debug builds accept `-SampleStatus YES` and `-SampleAccess firstRun`, `on`, or `off`, which show made-up data and the matching window mode, with no extension.

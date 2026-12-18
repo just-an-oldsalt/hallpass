@@ -1,0 +1,92 @@
+import Foundation
+import Synchronization
+
+/// A block or policy event for the menu bar agent and local notifications.
+public struct UserAlert: Codable, Sendable, Equatable, Identifiable {
+    public enum Kind: String, Codable, Sendable {
+        case dnsBlocked
+        case dnsWouldBlock
+        case socketBlocked
+        case socketWouldBlock
+        case denied
+        case deniedWould
+    }
+
+    public var sequence: UInt64
+    public var time: Date
+    public var kind: Kind
+    public var title: String
+    public var subtitle: String
+    public var app: String?
+
+    public var id: UInt64 { sequence }
+
+    public init(sequence: UInt64, time: Date, kind: Kind, title: String, subtitle: String, app: String?) {
+        self.sequence = sequence
+        self.time = time
+        self.kind = kind
+        self.title = title
+        self.subtitle = subtitle
+        self.app = app.map { String($0.prefix(300)) }
+    }
+}
+
+public struct AlertBatch: Codable, Sendable, Equatable {
+    public var latestSequence: UInt64
+    public var alerts: [UserAlert]
+
+    public init(latestSequence: UInt64, alerts: [UserAlert]) {
+        self.latestSequence = latestSequence
+        self.alerts = alerts
+    }
+
+    public static let encoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .iso8601
+        return e
+    }()
+
+    public static let decoder: JSONDecoder = {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }()
+}
+
+/// Recent blocks for the Hallpass Agent. Not tied to `EventURL`.
+public final class LocalAlertFeed: Sendable {
+    public static let shared = LocalAlertFeed()
+
+    private struct State {
+        var nextSequence: UInt64 = 0
+        var alerts: [UserAlert] = []
+    }
+
+    private let state = Mutex(State())
+    public let capacity: Int
+
+    public init(capacity: Int = 100) {
+        self.capacity = max(capacity, 10)
+    }
+
+    @discardableResult
+    public func record(kind: UserAlert.Kind, title: String, subtitle: String, app: String? = nil, time: Date = Date()) -> UInt64 {
+        state.withLock { s in
+            s.nextSequence += 1
+            let alert = UserAlert(sequence: s.nextSequence, time: time, kind: kind, title: title, subtitle: subtitle, app: app)
+            s.alerts.append(alert)
+            if s.alerts.count > capacity {
+                s.alerts.removeFirst(s.alerts.count - capacity)
+            }
+            return s.nextSequence
+        }
+    }
+
+    public func since(_ sequence: UInt64) -> AlertBatch {
+        state.withLock { s in
+            let latest = s.nextSequence
+            let alerts = s.alerts.filter { $0.sequence > sequence }
+            return AlertBatch(latestSequence: latest, alerts: alerts)
+        }
+    }
+}

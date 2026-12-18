@@ -1,8 +1,8 @@
 # Performance and limits
 
-This page gives measured numbers for SafeRoom. It covers list size limits, memory use, update cost, and the time that SafeRoom adds to a DNS lookup.
+This page gives measured numbers for Hallpass. It covers list size limits, memory use, update cost, and the time that Hallpass adds to a DNS lookup.
 
-All numbers come from a Mac mini with an Apple M4 chip and 16 GB of memory, macOS 27.0.1, SafeRoom 0.1.2 (build 16), on 2026-10-20. Run `make bench` to measure the list engine on your own hardware.
+All numbers come from a Mac mini with an Apple M4 chip and 16 GB of memory, macOS 27.0.1, Hallpass 0.1.2 (build 16), on 2026-10-20. Run `make bench` to measure the list engine on your own hardware.
 
 ## Summary
 
@@ -20,26 +20,26 @@ All numbers come from a Mac mini with an Apple M4 chip and 16 GB of memory, macO
 
 ## Time added to each lookup
 
-These timings are for 500 queries of each kind to the router, which was one Wi-Fi hop away, with a ping time of 2.4 ms on average. For the first table, SafeRoom was turned off in System Settings.
+These timings are for 500 queries of each kind to the router, which was one Wi-Fi hop away, with a ping time of 2.4 ms on average. For the first table, Hallpass was turned off in System Settings.
 
 | Query | p50 | p95 | p99 |
 |---|---|---|---|
-| UDP, SafeRoom off, new socket per query (`github.com`) | 2.29 ms | 5.54 ms | 11.64 ms |
-| UDP, SafeRoom on, one socket for all queries | 2.29 ms | 5.08 ms | 7.93 ms |
-| UDP, SafeRoom on, new socket per query | 3.75 ms | 5.92 ms | 11.58 ms |
-| UDP, SafeRoom on, blocked name, one socket | 0.07 ms | 0.13 ms | 0.17 ms |
-| TCP, SafeRoom off (`github.com`) | 4.44 ms | 6.39 ms | 9.24 ms |
-| TCP, SafeRoom on | 8.23 ms | 11.35 ms | 35.52 ms |
+| UDP, Hallpass off, new socket per query (`github.com`) | 2.29 ms | 5.54 ms | 11.64 ms |
+| UDP, Hallpass on, one socket for all queries | 2.29 ms | 5.08 ms | 7.93 ms |
+| UDP, Hallpass on, new socket per query | 3.75 ms | 5.92 ms | 11.58 ms |
+| UDP, Hallpass on, blocked name, one socket | 0.07 ms | 0.13 ms | 0.17 ms |
+| TCP, Hallpass off (`github.com`) | 4.44 ms | 6.39 ms | 9.24 ms |
+| TCP, Hallpass on | 8.23 ms | 11.35 ms | 35.52 ms |
 
-On a client socket that is already open, SafeRoom adds no measurable time: the median is 2.29 ms with SafeRoom on and with it off. The list check takes less than 1 microsecond.
+On a client socket that is already open, Hallpass adds no measurable time: the median is 2.29 ms with Hallpass on and with it off. The list check takes less than 1 microsecond.
 
-In 0.1.2, the cost was in connection setup. SafeRoom handled each client socket as one flow, and opened a new connection to the resolver for each flow. That took about 1.5 ms. An app that opened a new socket for each lookup paid this each time.
+In 0.1.2, the cost was in connection setup. Hallpass handled each client socket as one flow, and opened a new connection to the resolver for each flow. That took about 1.5 ms. An app that opened a new socket for each lookup paid this each time.
 
-From 0.1.3, all UDP flows share one connection per resolver. Each forwarded query gets a new random ID, and SafeRoom matches the answer to its flow by the ID and the question. A connection with no traffic for 60 seconds closes.
+From 0.1.3, all UDP flows share one connection per resolver. Each forwarded query gets a new random ID, and Hallpass matches the answer to its flow by the ID and the question. A connection with no traffic for 60 seconds closes.
 
-A UDP connection keeps the network interface that it started on. From 0.1.4, SafeRoom replaces the shared connections in three cases:
+A UDP connection keeps the network interface that it started on. From 0.1.4, Hallpass replaces the shared connections in three cases:
 
-1. The network path changes, for example when a VPN or Wi-Fi connects or disconnects. SafeRoom closes every shared connection. Queries in flight get no answer, and the client sends them again.
+1. The network path changes, for example when a VPN or Wi-Fi connects or disconnects. Hallpass closes every shared connection. Queries in flight get no answer, and the client sends them again.
 2. The system reports that a connection is not usable or has a better path.
 3. A connection is 30 seconds old. New queries go to a new connection, and the old one closes after it delivers its pending answers.
 
@@ -47,9 +47,9 @@ The third case covers a VPN client that installs its route a moment after the ne
 
 The table above shows 0.1.2. The numbers for 0.1.3 are not measured yet.
 
-A blocked name never reaches the network. SafeRoom answers in 0.07 ms at the median.
+A blocked name never reaches the network. Hallpass answers in 0.07 ms at the median.
 
-TCP costs more, because SafeRoom opens a second TCP connection to the resolver for each client connection. Clients use TCP only for large answers, so this case is rare.
+TCP costs more, because Hallpass opens a second TCP connection to the resolver for each client connection. Clients use TCP only for large answers, so this case is rare.
 
 ## List size
 
@@ -90,9 +90,9 @@ The cache file format allows up to 4 billion entries, so it is never the limit.
 
 If the policy sets `ListSHA256URL`, each check downloads the hash file first. For the cookbook list, that file is 75 bytes. If the hash is the hash of the list in use, the check ends there. This makes a check every 5 minutes cheap for the Mac and for the server.
 
-Without a hash file, SafeRoom sends a conditional request for the list. If the list did not change, the server answers `304` with no body, and nothing else happens. If the downloaded list has the same SHA-256 as the list in use, SafeRoom also skips the compile.
+Without a hash file, Hallpass sends a conditional request for the list. If the list did not change, the server answers `304` with no body, and nothing else happens. If the downloaded list has the same SHA-256 as the list in use, Hallpass also skips the compile.
 
-When the list changed, SafeRoom downloads it, compiles it, swaps it in, and writes a new cache file. For the 235,000-domain cookbook list, that is 1.7 MB on the wire and about 1 second of compile time on the test Mac.
+When the list changed, Hallpass downloads it, compiles it, swaps it in, and writes a new cache file. For the 235,000-domain cookbook list, that is 1.7 MB on the wire and about 1 second of compile time on the test Mac.
 
 ## Other fixed limits
 

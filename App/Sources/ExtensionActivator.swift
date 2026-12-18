@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import SafeRoomCore
+import HallpassCore
 import SystemExtensions
 
 /// Asks macOS to install or update the DNS proxy system extension.

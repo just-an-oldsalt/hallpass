@@ -1,6 +1,6 @@
 import Foundation
 import Security
-import SafeRoomCore
+import HallpassCore
 
 /// Downloads the list. Policy decides nothing here; `ListUpdate` does.
 ///
@@ -72,7 +72,7 @@ final class ListFetcher: NSObject, URLSessionTaskDelegate, Sendable {
     /// full download.
     func fetch(_ url: URL, state: FetchState?) async throws -> Response {
         var request = URLRequest(url: url)
-        request.setValue("SafeRoom/\(Self.version)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Hallpass/\(Self.version)", forHTTPHeaderField: "User-Agent")
         if case .bearer(let token) = auth, mayAuthenticate(url) {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }

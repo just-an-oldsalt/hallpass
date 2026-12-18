@@ -7,6 +7,7 @@ IDENTITY_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEAM_ID=$(sed -n 's/^HALLPASS_TEAM_ID *= *//p' "$IDENTITY_ROOT/Config/Identity.xcconfig")
 APP_ID=$(sed -n 's/^HALLPASS_APP_ID *= *//p' "$IDENTITY_ROOT/Config/Identity.xcconfig")
 EXT_ID="$APP_ID.netd"
+AGENT_ID="$APP_ID.agent"
 [[ -n "$TEAM_ID" && -n "$APP_ID" ]] || { echo "Config/Identity.xcconfig must set HALLPASS_TEAM_ID and HALLPASS_APP_ID" >&2; exit 1; }
 
 # shellcheck source=/dev/null
@@ -37,7 +38,11 @@ render() {
     local requirement ext_requirement
     requirement=$(requirement_for "$APP_ID" | sed 's/[&|\\]/\\&/g')
     ext_requirement=$(requirement_for "$EXT_ID" | sed 's/[&|\\]/\\&/g')
+    local agent_requirement
+    agent_requirement=$(requirement_for "$AGENT_ID" | sed 's/[&|\\]/\\&/g')
     sed -e "s|__TEAM_ID__|$TEAM_ID|g" -e "s|__APP_ID__|$APP_ID|g" -e "s|__EXT_ID__|$EXT_ID|g" \
+        -e "s|__AGENT_ID__|$AGENT_ID|g" \
         -e "s|__EXT_REQUIREMENT__|$ext_requirement|g" \
+        -e "s|__AGENT_REQUIREMENT__|$agent_requirement|g" \
         -e "s|__REQUIREMENT__|$requirement|g" "$1" > "$2"
 }

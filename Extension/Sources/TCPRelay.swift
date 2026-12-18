@@ -2,7 +2,7 @@ import Foundation
 import Network
 // NetworkExtension predates Sendable; its callbacks are safe to capture here.
 @preconcurrency import NetworkExtension
-import SafeRoomCore
+import HallpassCore
 
 /// One client TCP connection's DNS traffic.
 ///
@@ -22,7 +22,7 @@ final class TCPRelay: @unchecked Sendable {
     private let filter: DNSFilter
     private let events: EventBuffer
     private let app: String
-    private let queue = DispatchQueue(label: "saferoom.tcp")
+    private let queue = DispatchQueue(label: "hallpass.tcp")
     private var upstream: NWConnection?
     private var fromClient = DNSTCPFramer()
     private var fromUpstream = DNSTCPFramer()

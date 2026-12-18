@@ -1,5 +1,5 @@
 import Foundation
-import SafeRoomCore
+import HallpassCore
 
 /// Keeps the store's list current.
 ///
@@ -312,7 +312,7 @@ actor ListLoader {
     // MARK: - Files in the app group container
 
     private static var container: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SafeRoom.appGroup)
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Hallpass.appGroup)
     }
 
     private static func loadText(_ kind: Kind) -> Data? {

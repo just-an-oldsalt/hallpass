@@ -1,7 +1,7 @@
 import Foundation
 import IOKit
 import Security
-import SafeRoomCore
+import HallpassCore
 import Synchronization
 
 /// Posts block events to the policy's event URL.
@@ -188,7 +188,7 @@ actor EventPoster {
         request.httpBody = body
         request.timeoutInterval = timeout
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("SafeRoom/\(ListFetcher.version)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Hallpass/\(ListFetcher.version)", forHTTPHeaderField: "User-Agent")
         if case .bearer(let token) = auth {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }

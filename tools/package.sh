@@ -4,7 +4,8 @@
 #
 #   tools/package.sh
 #
-# The package installs Hallpass.app in /Applications. Its pre-install script
+# The package installs Hallpass.app and Hallpass Agent.app in /Applications.
+# Its pre-install script
 # closes an open Hallpass window, and its post-install script runs
 # `Hallpass --activate`, which submits the system extension, then opens the
 # window again if it was open. With the MDM
@@ -24,6 +25,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${OUT:-$HOME/Library/Caches/hallpass/release}"
 APP="$OUT/Hallpass.app"
+AGENT="$OUT/Hallpass Agent.app"
 source "$HERE/tools/identity.sh"
 INSTALLER_IDENTITY="${INSTALLER_IDENTITY-$(find_identity "Developer ID Installer")}"
 [[ -z "$INSTALLER_IDENTITY" ]] || require_notary_profile
@@ -32,7 +34,8 @@ BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.
 PKG="$OUT/Hallpass-$VERSION-$BUILD.pkg"
 
 [[ -d "$APP" ]] || { echo "no $APP: run tools/release.sh first" >&2; exit 1; }
-if /usr/libexec/PlistBuddy -c "Print :SafeRoomDevControls" "$APP/Contents/Info.plist" >/dev/null 2>&1; then
+[[ -d "$AGENT" ]] || { echo "no $AGENT: run tools/release.sh first" >&2; exit 1; }
+if /usr/libexec/PlistBuddy -c "Print :HallpassDevControls" "$APP/Contents/Info.plist" >/dev/null 2>&1; then
     echo "$APP is a DEV_CONTROLS build: a user could turn the proxy off from its window." >&2
     echo "Run tools/release.sh without DEV_CONTROLS=1, then package again." >&2
     exit 1
@@ -42,6 +45,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/root/Applications" "$WORK/scripts"
 ditto "$APP" "$WORK/root/Applications/Hallpass.app"
+ditto "$AGENT" "$WORK/root/Applications/Hallpass Agent.app"
 
 cat > "$WORK/scripts/preinstall" <<'PRE'
 #!/bin/sh
@@ -54,9 +58,16 @@ cat > "$WORK/scripts/preinstall" <<'PRE'
 # macOS replaces on activation.
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
 EXE=/Applications/Hallpass.app/Contents/MacOS/Hallpass
+AGENT_EXE="/Applications/Hallpass Agent.app/Contents/MacOS/Hallpass Agent"
 # Root-owned folder, so no other user can create or redirect the marker.
 MARK=/var/run/__APP_ID__.reopen
 /bin/rm -f "$MARK"
+AGENT_PIDS=$(/bin/ps -axo pid=,args= | /usr/bin/awk -v exe="$AGENT_EXE" '$2 == exe { print $1 }')
+if [ -n "$AGENT_PIDS" ]; then
+    /bin/kill $AGENT_PIDS 2>/dev/null
+    /bin/sleep 1
+    /bin/kill -9 $AGENT_PIDS 2>/dev/null
+fi
 PIDS=$(/bin/ps -axo pid=,args= | /usr/bin/awk -v exe="$EXE" '$2 == exe && $3 !~ /^--/ { print $1 }')
 [ -z "$PIDS" ] && exit 0
 : > "$MARK"
@@ -107,6 +118,12 @@ if [ -n "$USER_NAME" ] && [ "$USER_NAME" != "root" ] && [ "$USER_NAME" != "login
     # preinstall closed an open window: open the new one.
     if [ -f "/var/run/__APP_ID__.reopen" ]; then
         /bin/launchctl asuser "$USER_ID" /usr/bin/sudo -u "$USER_NAME" /usr/bin/open -a "$BUNDLE"
+    fi
+    AGENT_BUNDLE="/Applications/Hallpass Agent.app"
+    AGENT_REQ='__AGENT_REQUIREMENT__'
+    if [ -d "$AGENT_BUNDLE" ] && /usr/bin/codesign --verify --deep --strict -R="$AGENT_REQ" "$AGENT_BUNDLE"; then
+        /bin/launchctl asuser "$USER_ID" /usr/bin/sudo -u "$USER_NAME" /usr/bin/open -g -a "$AGENT_BUNDLE"
+        echo "Hallpass postinstall: started Hallpass Agent"
     fi
 else
     "$APP" --activate

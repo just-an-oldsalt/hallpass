@@ -2,14 +2,14 @@ import Foundation
 import Network
 // NetworkExtension predates Sendable; its callbacks are safe to capture here.
 @preconcurrency import NetworkExtension
-import SafeRoomCore
+import HallpassCore
 
 /// One client UDP socket's DNS traffic.
 ///
 /// Each datagram arrives with the address the client sent it to (its
 /// resolver). A blocked query is answered here. Anything else goes to that
 /// same address through `UpstreamPool`, and the answer is checked on the way
-/// back. SafeRoom never picks a resolver: it uses the one the Mac already uses.
+/// back. Hallpass never picks a resolver: it uses the one the Mac already uses.
 ///
 /// All state lives on `queue`. NetworkExtension calls back on its own
 /// threads, so every callback hops onto the queue first. That is what makes
@@ -19,7 +19,7 @@ final class UDPRelay: @unchecked Sendable {
     private let filter: DNSFilter
     private let events: EventBuffer
     private let app: String
-    private let queue = DispatchQueue(label: "saferoom.udp")
+    private let queue = DispatchQueue(label: "hallpass.udp")
     private var lastActivity = ContinuousClock.now
     private var idleTimer: DispatchSourceTimer?
     private var closed = false

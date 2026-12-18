@@ -1,5 +1,5 @@
 # Hallpass. The .xcodeproj is generated from project.yml and not committed.
-.PHONY: open project test app release package icon bench clean
+.PHONY: open project test app release package icon bench clean install-test-list
 
 ## Generate the project and open it.
 open: project
@@ -8,7 +8,7 @@ open: project
 project:
 	xcodegen generate
 
-## SafeRoomCore tests. Need no signing and no project.
+## HallpassCore tests. Need no signing and no project.
 #
 # The scratch path is outside the repo because ~/Documents is iCloud-synced,
 # and synced files carry FinderInfo that codesign refuses on test bundles.
@@ -34,6 +34,10 @@ release:
 ## Installer package for MDM, from the release app.
 package:
 	tools/package.sh
+
+## Root-owned test blocklist for monitor-mode local testing in the app.
+install-test-list:
+	sh tools/install-test-list.sh
 
 ## The scale benchmark behind docs/performance.md: one process per size.
 BENCH_SIZES ?= 250000:1692 1000000:1692 3000000:1692 5000000:1692 250000:100000 250000:1000000

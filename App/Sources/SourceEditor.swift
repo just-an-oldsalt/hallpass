@@ -1,4 +1,4 @@
-import SafeRoomCore
+import HallpassCore
 import SwiftUI
 
 /// Shown on a Mac with no MDM while protection is not on: the first run, or
@@ -8,6 +8,7 @@ struct SetupSection: View {
     let busy: Bool
     let problem: String?
     let turnOn: () -> Void
+    let turnOnLocalMonitor: () -> Void
     let edit: () -> Void
 
     var body: some View {
@@ -33,6 +34,12 @@ struct SetupSection: View {
                     Button(firstRun ? "Choose another list…" : "Change list…", action: edit)
                 }
                 .disabled(busy)
+                if firstRun {
+                    Button("Try local test list (monitor mode)", action: turnOnLocalMonitor)
+                        .disabled(busy)
+                    Text("Uses /Library/Application Support/Hallpass/blocklist.txt. Run `make install-test-list` once if the file is missing.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 if let problem {
                     Text(problem).font(.callout).foregroundStyle(.red).textSelection(.enabled)
                 }
@@ -74,6 +81,7 @@ struct SourceEditor: View {
                     Picker("List", selection: $settings.source) {
                         Text("Free cookbook list").tag(UserSettings.Source.cookbook)
                         Text("My own list").tag(UserSettings.Source.custom)
+                        Text("Local file on this Mac").tag(UserSettings.Source.localFile)
                     }
                     .pickerStyle(.radioGroup)
                     if settings.source == .cookbook {
@@ -81,13 +89,24 @@ struct SourceEditor: View {
                             .font(.caption).foregroundStyle(.secondary)
                         Link("Sources and licenses", destination: URL(string: "https://cookbook.oldsalt.zone/attribution.txt")!)
                             .font(.caption)
-                    } else {
+                    } else if settings.source == .custom {
                         TextField("List address", text: $settings.listURL, prompt: Text("Required, starts with https://"))
                         TextField("Hash file address", text: $settings.hashURL, prompt: Text("Optional"))
                         SecureField("Bearer token", text: $settings.token, prompt: Text("Optional"))
+                    } else {
+                        TextField("File path", text: $settings.listPath,
+                                  prompt: Text(ProviderPolicy.defaultListPath))
+                        Text("The file must live under /Library/Application Support/Hallpass/, be owned by root, and not be writable by group or others. MDM or `make install-test-list` installs it.")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 } header: {
                     Text("Threat list")
+                }
+
+                Section {
+                    Toggle("Monitor only (block nothing)", isOn: $settings.monitorOnly)
+                    Text("Counts and reports what Hallpass would block. Use this to try a list before enforcement.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
 
                 Section {
@@ -152,7 +171,7 @@ struct SourceEditor: View {
             .controlSize(.large)
             .padding(16)
         }
-        .frame(width: 520, height: 620)
+        .frame(width: 520, height: 680)
     }
 
     /// The offered intervals, plus the current one if a hand-edited
@@ -172,9 +191,23 @@ struct SourceEditor: View {
 
     private func save() {
         let settings = edited
+        if let missing = localFileProblem(for: settings) {
+            problem = missing
+            return
+        }
         Task {
             problem = await proxy.save(settings, enabled: true)
             if problem == nil { done() }
         }
+    }
+
+    private func localFileProblem(for settings: UserSettings) -> String? {
+        guard settings.source == .localFile else { return nil }
+        let path = settings.listPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !path.isEmpty else { return nil }
+        guard FileManager.default.isReadableFile(atPath: path) else {
+            return "The list file is missing or not readable. From the Hallpass repository run: make install-test-list"
+        }
+        return nil
     }
 }

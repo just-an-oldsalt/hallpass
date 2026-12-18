@@ -2,11 +2,11 @@ import Foundation
 import Network
 // NetworkExtension predates Sendable; its callbacks are safe to capture here.
 @preconcurrency import NetworkExtension
-import SafeRoomCore
+import HallpassCore
 import Synchronization
 
 /// The system extension's entry point. It only routes: flows go to a relay,
-/// decisions come from `Blocklist.decide` in SafeRoomCore.
+/// decisions come from `Blocklist.decide` in HallpassCore.
 ///
 /// Fail-open: until a list loads, the store holds an empty list and every
 /// query is forwarded, except that `PermitOnly` still denies names that

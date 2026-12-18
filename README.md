@@ -4,7 +4,7 @@
 
 **Fork of [SafeRoom](https://github.com/just-an-oldsalt/saferoom).** SafeRoom stays DNS-only. Hallpass adds **socket-level egress control** and, later, **Workshop-compatible network rules** for enterprise Mac fleets.
 
-Phase 0 and phase 1 are in the tree. The app is `com.oldsalt.hallpass`. One system extension, `com.oldsalt.hallpass.netd`, hosts the DNS proxy and a socket filter. Outbound TCP and UDP to listed IPv4 ranges is blocked. Domain-only list lines stay on the DNS path. The shared library is still the `SafeRoomCore` module.
+Phase 0 and phase 1 are in the tree. The app is `com.oldsalt.hallpass`. One system extension, `com.oldsalt.hallpass.netd`, hosts the DNS proxy and a socket filter. Outbound TCP and UDP to listed IPv4 ranges is blocked. Domain-only list lines stay on the DNS path. The shared library is the `HallpassCore` Swift package.
 
 ## Status
 
@@ -38,5 +38,7 @@ Apache 2.0 applies. SafeRoom attribution remains in [LICENSE](LICENSE).
 make test
 make open
 ```
+
+**Menu bar agent:** ships in the same pkg as Hallpass ([docs/agent.md](docs/agent.md)). `make release package` installs **Hallpass Agent.app** beside **Hallpass.app** in `/Applications`.
 
 Identity is `Config/Identity.xcconfig` (`HALLPASS_TEAM_ID`, `HALLPASS_APP_ID`). See [docs/building.md](docs/building.md).
