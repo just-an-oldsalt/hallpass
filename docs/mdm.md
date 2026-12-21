@@ -309,7 +309,7 @@ To report Hallpass health in Jamf inventory, add the rendered copy of [`mdm/jamf
 |---|---|
 | `OK` | A list is loaded, and the last check succeeded. With `PermitOnly`, the line also says "permit only (N names)". |
 | `MONITOR` | As `OK`, but `MonitorOnly` is on: nothing is blocked. If the list also has a problem, the line starts with that state and then says "MONITOR ONLY". |
-| `DEGRADED` | Recent checks failed. The list in use is not stale yet. Also: a permit list URL or file is set and no permit list has loaded. With a hash file, a short `DEGRADED` period after a new list is published is normal. See [How Hallpass updates the list](#how-saferoom-updates-the-list). |
+| `DEGRADED` | Recent checks failed. The list in use is not stale yet. Also: a permit list URL or file is set and no permit list has loaded. With a hash file, a short `DEGRADED` period after a new list is published is normal. See [How Hallpass updates the list](#how-hallpass-updates-the-list). |
 | `STALE` | No check succeeded for three refresh intervals, for the threat list or the permit list. |
 | `NO LIST` | No list is loaded. Every query passes. With `PermitOnly`, only permitted names resolve. |
 | `NOT RUNNING` | The extension or the proxy does not answer. |

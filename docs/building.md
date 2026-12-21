@@ -29,6 +29,20 @@ This page explains how to build, sign, and package Hallpass with your own Apple 
 
 The release folder is `~/Library/Caches/hallpass/release`. It holds the signed and notarized **Hallpass.app**, **Hallpass Agent.app**, and **Hallpass-&lt;version&gt;.pkg** (both apps in `/Applications`). Its `mdm/` folder holds the two profiles and the Jamf extension attribute, with your team ID, bundle IDs, and code signature requirements filled in. Upload those copies, not the files in this repository, which hold placeholders.
 
+Before you call Phase 1 fleet-ready, run the matrix in [phase1-validation.md](phase1-validation.md) against the `/Applications` build from this release folder.
+
+### Local development install
+
+After `make release`, install the signed apps into `/Applications` (not for fleet ships):
+
+```sh
+make install
+```
+
+`make install` stops the Hallpass window and the menu-bar agent, removes the old bundles, and copies from the release cache. It needs your sudo password. If copy fails with **Operation not permitted**, turn **Hallpass** off under **System Settings → General → Login Items & Extensions → Network Extensions**, then run `make install` again.
+
+`make update` runs `make release` and then `make install`.
+
 After install, the package starts **Hallpass Agent** once for the logged-in user (menu bar, local block notifications). Users can enable **Open at login** in the agent menu.
 
 `make package` stops with an error if a rendered file still holds a placeholder, or if the profile's `ProviderDesignatedRequirement` does not match the extension in the package. It shows a warning if the profile still holds the sample policy values. You can replace those values in the profile or in your MDM.

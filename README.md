@@ -4,11 +4,13 @@
 
 **Fork of [SafeRoom](https://github.com/just-an-oldsalt/saferoom).** SafeRoom stays DNS-only. Hallpass adds **socket-level egress control** and, later, **Workshop-compatible network rules** for enterprise Mac fleets.
 
-Phase 0 and phase 1 are in the tree. The app is `com.oldsalt.hallpass`. One system extension, `com.oldsalt.hallpass.netd`, hosts the DNS proxy and a socket filter. Outbound TCP and UDP to listed IPv4 ranges is blocked. Domain-only list lines stay on the DNS path. The shared library is the `HallpassCore` Swift package.
+The app is `com.oldsalt.hallpass`. One system extension, `com.oldsalt.hallpass.netd`, hosts the DNS proxy and a socket filter. Outbound TCP and UDP to listed IPv4 ranges is blocked. Domain-only list lines stay on the DNS path. The shared library is the `HallpassCore` Swift package.
 
 ## Status
 
-**Phase 1:** list-driven IPv4 socket enforcement, plus the existing DNS proxy. Workshop rules are still planning only.
+**Phase 0 and Phase 1 are complete** in this repo (identity, MDM, DNS + IPv4 socket enforcement from the shared list). **Phase 2** (Workshop `RulesURL`, per-app rules) is planning only.
+
+Fleet sign-off checklist: [docs/phase1-validation.md](docs/phase1-validation.md).
 
 Start here:
 
@@ -20,7 +22,8 @@ Start here:
 | [docs/planning/phase1-ipv4.md](docs/planning/phase1-ipv4.md) | Phase 1 technical approach and spikes |
 | [docs/planning/phase2-workshop-rules.md](docs/planning/phase2-workshop-rules.md) | Rule sync, evaluator, Santa alignment |
 | [docs/planning/risks-and-holes.md](docs/planning/risks-and-holes.md) | What can fail, bypasses, unknowns |
-| [docs/planning/rename-from-saferoom.md](docs/planning/rename-from-saferoom.md) | Checklist before writing code |
+| [docs/phase1-validation.md](docs/phase1-validation.md) | Phase 1 on-device sign-off matrix |
+| [docs/planning/rename-from-saferoom.md](docs/planning/rename-from-saferoom.md) | Phase 0 rename checklist (complete) |
 
 ## Relationship to SafeRoom
 

@@ -21,11 +21,12 @@ Each block goes to the unified log with the name, the rule, and the signing ID o
 
 | Path | Why it passes | What to do |
 |---|---|---|
-| DNS over HTTPS, TLS, or QUIC from an app | The lookup is encrypted and does not use port 53. | Deploy the rendered `saferoom-bypass-controls.mobileconfig` for the browsers. For other apps, add the domains of public DoH services to the list, for example `dns.google` and `cloudflare-dns.com`. |
+| DNS over HTTPS, TLS, or QUIC from an app | The lookup is encrypted and does not use port 53. | Deploy the rendered `hallpass-bypass-controls.mobileconfig` for the browsers. For other apps, add the domains of public DoH services to the list, for example `dns.google` and `cloudflare-dns.com`. |
 | DNS over HTTPS or TLS sent to an IP address | No name is looked up, so a list of DoH domains does not help. DoT uses port 853. | Block outbound 853, and 443 to known public resolver addresses, with a firewall or EDR. Restrict which apps users can install. |
 | A browser outside the bypass profile | The profile covers Chrome, Edge, Brave, and Firefox. Arc, Opera, Vivaldi, and others have their own DoH settings. | Add a payload for each browser you allow, or block the others. |
 | iCloud Private Relay | Safari lookups go through Apple's relay. | The bypass-controls profile turns Private Relay off, but only on a supervised Mac (Automated Device Enrollment). On other Macs, users can turn it on. |
-| A connection to an IP address | No DNS lookup happens. | Use a firewall or an EDR network control for address blocks. |
+| A connection to an IP address (unlisted) | No DNS lookup happens. Phase 1 sockets block only **listed** IPv4 ranges from the threat list. | Add CIDR lines to the list, or use phase 2 rules / EDR for default-deny egress. |
+| IPv6 outbound to a listed domain's AAAA | Phase 1 enforces **IPv4 CIDR lines on sockets only**. | List both families on the DNS side; add IPv6 socket enforcement in a follow-up release. |
 | An entry in `/etc/hosts` | The system resolver answers from the file without DNS. | Only an administrator can edit the file. Monitor it with your EDR. |
 | Another encrypted DNS profile | A `com.apple.dnsSettings.managed` profile from another tool sends system lookups encrypted. | Do not deploy both. |
 | A VPN client with its own DNS | Behavior depends on the client. Hallpass replaces its resolver connections when the network path changes and every 30 seconds, so it follows the VPN's routes after a reconnect. 0.1.3 did not, and could ask a VPN resolver over the wrong interface until the extension restarted. | Test Hallpass with each VPN client you deploy. Test a VPN disconnect and reconnect. |
