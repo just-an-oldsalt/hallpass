@@ -1,50 +1,44 @@
 # Roadmap
 
-## Phase 0 — Rename and extension shell (no policy logic)
+> **Phase 0 and Phase 1 are complete in the product.** See [phase1-validation.md](../phase1-validation.md) for sign-off tests. Phase 2 is not started.
 
-Goal: **Hallpass** identity in Xcode, MDM templates, and logs; one system extension target prepared for two provider types; CI still green.
+## Phase 0 — Rename and extension shell — **complete**
 
-- [ ] `com.oldsalt.hallpass` app + `com.oldsalt.hallpass.netd` system extension (names TBD in [rename-from-saferoom.md](rename-from-saferoom.md))
-- [ ] Duplicate/adapt MDM: system extensions allowlist, DNS proxy, **web content filter**
-- [ ] `NEFilterDataProvider` stub that passes all flows (proves MDM + load path)
-- [ ] Status/`--jamf` reports filter loaded vs DNS only
+Goal: **Hallpass** identity in Xcode, MDM templates, and logs; one system extension target with two provider types; CI green.
 
-**Exit:** MDM can install app + profiles; extensions load; no enforcement.
+- [x] `com.oldsalt.hallpass` app + `com.oldsalt.hallpass.netd` system extension
+- [x] MDM: system extensions allowlist, DNS proxy, **web content filter**
+- [x] `NEFilterDataProvider` loads and passes or drops flows per list
+- [x] Status/`--jamf` reports list health and socket counters when the proxy is running
+
+**Exit:** MDM can install app + profiles; extensions load; enforcement is Phase 1.
 
 ---
 
-## Phase 1 — List-driven IPv4 socket enforcement
+## Phase 1 — List-driven IPv4 socket enforcement — **complete**
 
-Goal: **Same threat list as SafeRoom** additionally blocks **outbound TCP/UDP to listed IPv4 CIDRs**, all processes equally. Prove “works or doesn’t” without Workshop JSON.
+Goal: **Same threat list as SafeRoom** additionally blocks **outbound TCP/UDP to listed IPv4 CIDRs**, all processes equally.
 
-### In scope
+### Delivered
 
-- Compile `list.txt` address lines → in-memory IPv4 trie (reuse `AddressRanges<UInt32>`)
-- On each new `NEFilterSocketFlow`, if remote IPv4 ∈ deny set → **drop** (or `NEFilterActionDrop` equivalent)
-- **Outbound** only for v1
+- Compile `list.txt` address lines → in-memory IPv4 trie (`AddressRanges<UInt32>`)
+- `NEFilterSocketFlow` → drop (or allow + count in monitor mode)
+- Outbound only for v1
 - MDM list URL/path/SHA256/auth/refresh/monitor-only mirrored from DNS extension
-- Block events: remote IP, ports, proto, signing ID when OS provides it
-- Fail-open on extension crash / empty list (match SafeRoom ops stance unless explicitly overridden for socket path)
+- Block events and local alerts (IP on socket path; signing ID when DNS path provides it)
+- Fail-open on extension crash / empty list (match SafeRoom ops stance)
+- Menu-bar agent, CLI `--enable-*`, dual-app release packaging
 
-### Out of scope
+### Exit criteria (see validation doc)
 
-- Workshop `RulesURL` and precedence engine
-- Team ID / signing ID **policy** (log signing ID only if available)
-- IPv6 socket enforcement (document as follow-up immediately after IPv4 stable)
-- ICMP / `FilterPackets = true`
-- Domain/hostname on connect (no DNS correlation engine yet)
-- Consumer app mode / `ConfiguredBy = app` (enterprise-only simplifies phase 1; optional later)
-
-### Exit criteria
-
-1. `curl` / `nc` to a **listed IPv4** succeeds with Hallpass off, fails with Hallpass on, **without DNS**.
+1. `curl` / `nc` to a **listed IPv4** succeeds with Hallpass off, fails with Hallpass on (enforce mode), **without DNS**.
 2. DNS blocking for listed domains still matches SafeRoom behavior.
-3. Jamf/status shows list health **and** filter health.
-4. VPN reconnect test documented (pass/fail with remediation).
+3. Jamf/status shows list health **and** socket counters.
+4. VPN reconnect test documented in [phase1-validation.md](../phase1-validation.md).
 
 ---
 
-## Phase 2 — Workshop rule sync and application controls
+## Phase 2 — Workshop rule sync and application controls — **not started**
 
 Goal: **Allow/deny by signing ID and team ID** and remote matchers; rules synced like lists.
 

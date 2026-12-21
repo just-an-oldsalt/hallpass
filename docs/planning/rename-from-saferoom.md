@@ -1,49 +1,41 @@
 # Rename checklist (phase 0)
 
-Code still uses SafeRoom names until this checklist completes. Do **not** start phase 1 filter logic before identities are stable (signing, MDM, designated requirements).
+**Completed 2025-12.** SafeRoom names are gone from Swift targets and the shipping MDM templates. Keep upstream SafeRoom references only in LICENSE, upstream links, and historical planning prose.
 
-## Bundle and product IDs (proposed)
+## Bundle and product IDs
 
 | Item | SafeRoom | Hallpass |
 |------|----------|----------|
 | App | `com.oldsalt.saferoom` | `com.oldsalt.hallpass` |
 | System extension | `com.oldsalt.saferoom.dnsproxy` | `com.oldsalt.hallpass.netd` |
+| Agent | — | `com.oldsalt.hallpass.agent` |
 | Mach service | `$(TEAM).$(APP).dnsproxy` | `$(TEAM).$(APP).netd` |
 | Support dir | `/Library/Application Support/SafeRoom/` | `/Library/Application Support/Hallpass/` |
 | Log subsystem | `com.oldsalt.saferoom` | `com.oldsalt.hallpass` |
 
 ## Xcode / repo
 
-- [ ] `project.yml`: rename targets `SafeRoom` → `Hallpass`, `SafeRoomDNSProxy` → `HallpassNetd`
-- [ ] Swift package `SafeRoomCore` → `HallpassCore` (or keep module name temporarily with typealias — prefer clean rename)
-- [ ] `Config/Identity.xcconfig`: `HALLPASS_*` macros
-- [ ] App display name, icons, usage strings
-- [ ] `Extension/Resources/Info.plist`: add `com.apple.networkextension.filter-data` to `NEProviderClasses`
-- [ ] Entitlements: network extension filter + existing DNS proxy entitlements
-- [ ] `tools/package.sh`, `tools/release.sh`, `mdm/*.in`
-- [ ] Jamf EA script and `--jamf` JSON field names (version string reports `Hallpass`)
+- [x] `project.yml`: targets `Hallpass`, `HallpassNetd`, `HallpassAgent`
+- [x] Swift package `HallpassCore`
+- [x] `Config/Identity.xcconfig`: `HALLPASS_*` macros
+- [x] App display name, icons, usage strings
+- [x] `Extension/Resources/Info.plist`: `com.apple.networkextension.filter-data` in `NEProviderClasses`
+- [x] Entitlements: network extension filter + DNS proxy
+- [x] `tools/package.sh`, `tools/release.sh`, `mdm/*.in`
+- [x] Jamf EA script and `--jamf` report `Hallpass`
 
 ## MDM artifacts
 
-- [ ] `hallpass.mobileconfig.in` (system extensions + DNS + web content filter)
-- [ ] Retire or rename `saferoom-bypass-controls` → `hallpass-bypass-controls`
-- [ ] Generate **two** designated requirements in package build
+- [x] `hallpass.mobileconfig.in` (system extensions + DNS + web content filter)
+- [x] `hallpass-bypass-controls.mobileconfig.in`
+- [x] Two designated requirements in package build (`package.sh`)
 
 ## Docs split
 
-- [ ] Hallpass README (done) — planning index
-- [ ] SafeRoom-specific threat model: copy to `docs/threat-model.md` and extend with socket sections when implementing
-- [ ] Do not delete upstream SafeRoom repo references in LICENSE
+- [x] Hallpass README and planning index
+- [x] `docs/threat-model.md` extended for socket layer
+- [x] Upstream SafeRoom references kept in LICENSE
 
 ## Git
 
-- [ ] Remote: `just-an-oldsalt/hallpass` (private)
-- [ ] Optional: add `README` badge “forked from SafeRoom @ commit …”
-
-## Verification
-
-```sh
-make test
-make package   # signing environment required
-# VM: install profile trio + package; --status shows both providers
-```
+- [x] Remote: `just-an-oldsalt/hallpass` (private)

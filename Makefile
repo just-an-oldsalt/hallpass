@@ -1,5 +1,5 @@
 # Hallpass. The .xcodeproj is generated from project.yml and not committed.
-.PHONY: open project test app release package icon bench clean install-test-list
+.PHONY: open project test app release package install update icon bench clean install-test-list
 
 ## Generate the project and open it.
 open: project
@@ -30,6 +30,14 @@ DEV_CONTROLS ?= 0
 
 release:
 	DEV_CONTROLS="$(DEV_CONTROLS)" tools/release.sh
+
+## Copy release apps from ~/Library/Caches/hallpass/release to /Applications (sudo).
+## Dev only — run make release first.
+install:
+	sh tools/install-dev.sh
+
+## Developer ID rebuild, then install into /Applications.
+update: release install
 
 ## Installer package for MDM, from the release app.
 package:

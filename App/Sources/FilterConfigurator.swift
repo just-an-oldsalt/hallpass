@@ -28,6 +28,7 @@ final class FilterConfigurator {
     func apply(configuration: [String: Any], enabled: Bool) async -> String? {
         let manager = NEFilterManager.shared()
         if let error = await load(manager) { return error }
+        let wasEnabled = manager.isEnabled
         let config = NEFilterProviderConfiguration()
         config.filterSockets = true
         config.filterPackets = false
@@ -36,6 +37,13 @@ final class FilterConfigurator {
         config.vendorConfiguration = configuration
         manager.providerConfiguration = config
         manager.localizedDescription = "Hallpass"
+        // The data provider reads policy only at startFilter, like the DNS
+        // proxy at startProxy. Restart when policy changes while enabled.
+        if wasEnabled, enabled {
+            manager.isEnabled = false
+            if let error = await save(manager) { refresh(); return error }
+            try? await Task.sleep(for: .seconds(2))
+        }
         manager.isEnabled = enabled
         let err = await save(manager)
         refresh()

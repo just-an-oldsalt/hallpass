@@ -39,9 +39,9 @@ Set `FilterPackets = false` in MDM. No raw IP fragments in userspace for phase 1
 
 ### Signing identifier
 
-Log `sourceAppSigningIdentifier` when `NEFilterSocketFlow` exposes it (SafeRoom already uses this on `NEAppProxyUDPFlow`). Phase 1 does not branch on it.
+Phase 1 does not branch on process identity. DNS block events and alerts can include the querying app's signing ID when the DNS proxy provides it.
 
-**Spike (required):** on macOS 15+, open TCP from Terminal, Chrome, and a signed CLI; confirm field is present and stable.
+**Spike result (macOS 15+, Hallpass netd):** `NEFilterSocketFlow` in this deployment does **not** expose a stable `sourceAppSigningIdentifier`. Socket local alerts record **remote IP only** (`FilterDataProvider` passes `app: nil`). Per-app socket rules remain **phase 2**.
 
 ## Ordering relative to DNS
 
