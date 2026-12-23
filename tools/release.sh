@@ -52,13 +52,14 @@ profile_named() {
             "$(/usr/libexec/PlistBuddy -c 'Print :CreationDate' "$OUT/p.plist")" +%s)
         if (( date > best_date )); then best="$p"; best_date=$date; fi
     done
-    [[ -n "$best" ]] || { echo "no profile named: $want (see header of $0)" >&2; exit 1; }
+    [[ -n "$best" ]] || { echo "no profile named: $want (see header of $0)" >&2; return 1; }
     echo "$best"
 }
 
 # Same as `profile_named`, but empty when missing (agent profile is easy to forget on first export).
 profile_named_optional() {
-    profile_named "$1" 2>/dev/null || true
+    # profile_named uses return 1; never exit (exit would kill release.sh under set -e).
+    profile_named "$1" 2>/dev/null || return 0
 }
 
 # Re-sign one bundle with its current entitlements, rewritten for Developer ID.
@@ -111,7 +112,9 @@ if [[ "${DEV_CONTROLS:-0}" == 1 ]]; then
 fi
 
 echo "==> archive"
-xcodebuild archive -quiet \
+# Do not pass -quiet: on Xcode 27 the Swift driver can report
+# "exit code 0 but produced no further output" and fail the archive.
+xcodebuild archive \
     -project Hallpass.xcodeproj -scheme Hallpass \
     -destination 'generic/platform=macOS' \
     -archivePath "$ARCHIVE" ${EXTRA[@]+"${EXTRA[@]}"}
@@ -126,8 +129,10 @@ ditto "$ARCHIVE_AGENT" "$AGENT"
 if [[ "${DEV_CONTROLS:-0}" == 1 ]]; then
     /usr/libexec/PlistBuddy -c "Add :HallpassDevControls bool true" "$APP/Contents/Info.plist"
 fi
-resign "$SYSEXT" "$(profile_named "Mac Team Direct Provisioning Profile: $EXT_ID")"
-resign "$APP" "$(profile_named "Mac Team Direct Provisioning Profile: $APP_ID")"
+ext_profile=$(profile_named "Mac Team Direct Provisioning Profile: $EXT_ID") || exit 1
+app_profile=$(profile_named "Mac Team Direct Provisioning Profile: $APP_ID") || exit 1
+resign "$SYSEXT" "$ext_profile"
+resign "$APP" "$app_profile"
 resign_agent "$AGENT"
 codesign --verify --deep --strict "$APP"
 codesign --verify --deep --strict "$AGENT"

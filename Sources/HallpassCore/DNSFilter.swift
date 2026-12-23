@@ -4,14 +4,19 @@ import Synchronization
 /// so all of it is unit-tested. The relays only move bytes.
 public final class DNSFilter: Sendable {
     public let store: BlocklistStore
+    public let ruleStore: RuleSetStore
     public let counters = FilterCounters()
     let learned: LearnedBlocks
     private let monitorOnly = Atomic<Bool>(false)
     private let reportAll = Atomic<Bool>(false)
     private let reportDenied = Atomic<Bool>(true)
 
-    public init(store: BlocklistStore, learnedTTL: Duration = .seconds(300), learnedCapacity: Int = 10_000) {
+    public init(
+        store: BlocklistStore, ruleStore: RuleSetStore = RuleSetStore(),
+        learnedTTL: Duration = .seconds(300), learnedCapacity: Int = 10_000
+    ) {
         self.store = store
+        self.ruleStore = ruleStore
         self.learned = LearnedBlocks(ttl: learnedTTL, capacity: learnedCapacity)
     }
 
@@ -79,21 +84,46 @@ public final class DNSFilter: Sendable {
         // Monitor mode decides on the answer only, so each lookup is
         // reported once. The answer check also sees a listed query name.
         if isMonitorOnly { return .forward }
-        let rule: String
         switch store.current.verdict(normalized: q.name) {
-        case .blocked(let r):
-            rule = r
         case .allowed:
             return .forward
         case .notPermitted:
             guard let reply = DNSMessage.nxdomain(replyingTo: packet) else { return .forward }
             counters.notPermitted.add(1, ordering: .relaxed)
             return .deny(reply: reply, name: q.nameString, type: q.type)
+        case .blocked(let r):
+            if rulesOverrideAllows(name: q.nameString, feedBlock: true, feedRule: r) { return .forward }
+            guard let reply = DNSMessage.nxdomain(replyingTo: packet) else { return .forward }
+            counters.blockedQueries.add(1, ordering: .relaxed)
+            return .block(reply: reply, name: q.nameString, type: q.type, rule: r)
         case .pass:
+            if let verdict = rulesEnforceDeny(name: q.nameString) {
+                return enforcedDeny(packet, q, rule: verdict.ruleName)
+            }
             guard let address = learned.lookup(q.nameString) else { return .forward }
-            rule = "learned:\(address)"
             counters.learnedBlocks.add(1, ordering: .relaxed)
+            guard let reply = DNSMessage.nxdomain(replyingTo: packet) else { return .forward }
+            counters.blockedQueries.add(1, ordering: .relaxed)
+            return .block(reply: reply, name: q.nameString, type: q.type, rule: "learned:\(address)")
         }
+    }
+
+    private func rulesOverrideAllows(name: String, feedBlock: Bool, feedRule: String?) -> Bool {
+        guard let verdict = ruleStore.evaluator.dns(
+            DNSEvent(qname: name, feedWouldBlock: feedBlock, feedRuleLabel: feedRule), monitorOnly: isMonitorOnly)
+        else { return false }
+        return verdict.action == .allow || verdict.action == .audit
+    }
+
+    private func rulesEnforceDeny(name: String) -> RuleVerdict? {
+        guard let verdict = ruleStore.evaluator.dns(
+            DNSEvent(qname: name, feedWouldBlock: false), monitorOnly: isMonitorOnly),
+            verdict.wouldEnforce
+        else { return nil }
+        return verdict
+    }
+
+    private func enforcedDeny(_ packet: [UInt8], _ q: DNSMessage.Question, rule: String) -> QueryDecision {
         guard let reply = DNSMessage.nxdomain(replyingTo: packet) else { return .forward }
         counters.blockedQueries.add(1, ordering: .relaxed)
         return .block(reply: reply, name: q.nameString, type: q.type, rule: rule)

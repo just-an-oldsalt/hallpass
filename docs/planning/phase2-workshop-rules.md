@@ -6,6 +6,17 @@ Move from **global CIDR deny** to **Santa/Workshop-compatible** policy: team ID,
 
 Reference: [Workshop network rules](https://northpole.security/docs/workshop/rules/network-rules).
 
+## Product decisions (locked for implementation)
+
+| Topic | Decision |
+|-------|----------|
+| Socket posture | **Targeted blocks only** — no fleet-wide socket whitelist / default-deny egress. Unmatched outbound flows **allow**. DNS `PermitOnly` from SafeRoom remains a **name** policy, not a socket lockdown. |
+| Rules format | **JSON document** via `RulesURL` (not line-oriented like `list.txt`). See `tools/fixtures/cookbook-rules.json`. |
+| Process precedence | On-host tie-break uses Workshop order, including **CDHash → signing ID → team ID → any-process** for the key that matched. CDHash rules are **parsed** in v2; they enforce only when the filter API supplies a hash (likely later); until then CDHash-only rules simply never match. |
+| Monitor mode | **Never block** — winning `deny` / `silent_deny` still **allows** the flow or lookup; counters and logs record **would-block** (and audit rules still log). Agent treats silent vs deny per action class when not in monitor. |
+| Polish / ceremony | After Phase 2 functionality (validation doc, cookbook upload OK during dev). |
+| Public test feed | Host `rules.json` + `.sha256` on **cookbook.oldsalt.zone** beside `list.txt` — see [tools/fixtures/README-rules.md](../../tools/fixtures/README-rules.md). |
+
 ## Sync model (SafeRoom-like)
 
 Mirror list sync:
@@ -47,18 +58,20 @@ Document supported fields explicitly. Unsupported fields → `ignored` array in 
 
 **Defaults (MDM)**
 
-- `network_flow_default_action`
-- `dns_default_action` (or map permit-only to compiled rules)
+- **Sockets:** implicit **allow** when no connection rule matches (no `network_flow_default_action` deny in Hallpass fleets).
+- **DNS:** no Workshop-style default deny; unmatched lookups follow existing list / permit-only / compiled feed rules (unchanged from SafeRoom semantics).
 
-**Defer:** CDHash process keys, incoming direction, ICMP, full Santa on-host tie-break test suite.
+**Defer:** CDHash **matching** on live flows until the API provides it; incoming direction; ICMP; full Santa on-host tie-break test suite beyond documented subset.
 
 ## Evaluator
 
 Single `RuleEvaluator` module:
 
 1. Collect matching rules for event (flow or DNS query).
-2. Sort by Workshop precedence (priority/rank → process specificity → remote tier → …).
+2. Sort by Workshop precedence (priority/rank → **CDHash > signing ID > team ID > any-process** → remote tier → … → action class → rule id).
 3. Return winning action.
+
+When `policy.monitorOnly` is true, remap enforce outcomes: **allow** the event but emit **would-block** telemetry (DNS and sockets).
 
 Both `NEDNSProxyProvider` and `NEFilterDataProvider` call into evaluator. DNS-specific kinds skip socket provider; connection kinds skip DNS provider.
 
@@ -80,10 +93,10 @@ Options:
 
 Phase 1 cannot express:
 
-- “Only `TEAMID:com.corp.vpn` may talk to `10.0.0.0/8`”
-- “Deny all except payroll app to `payroll.vendor.com`”
+- “Only `TEAMID:com.corp.vpn` may talk to `10.0.0.0/8`” while the threat feed blocks that range for everyone else
+- “Deny payroll malware signing ID to `payroll.vendor.com`” while other apps may still reach it
 
-Those need signing ID / team ID matchers + allow rules with higher rank than feed denies.
+Those need signing ID / team ID (or CDHash) matchers + **targeted** allow/deny rules with higher precedence than feed denies.
 
 **Signing ID format:** match SafeRoom logs and Workshop (`346JJCHZP7:com.example.app`).
 
@@ -91,12 +104,7 @@ Those need signing ID / team ID matchers + allow rules with higher rank than fee
 
 ## Santa binary / CDHash
 
-Workshop supports CDHash process keys. Implementation options:
-
-1. **Defer** — enterprise uses team/signing ID only.
-2. **Correlate with ES** — far out of scope unless Hallpass also ships execution control.
-
-Do not promise CDHash in phase 2 without ES.
+Workshop supports CDHash process keys. Hallpass **parses** `process_cd_hashes[]` and applies **CDHash-first** precedence when a flow supplies a hash. Without filter/API support, CDHash-only rules do not match (status may list them as inert). ES correlation remains out of scope.
 
 ## Workshop / Santa integration reality
 
@@ -104,11 +112,20 @@ Public Santa repo includes **stubs** and XPC to a **private** network extension 
 
 Fleets running Santa + Hallpass simultaneously would be unusual (overlap). If both needed, treat as separate products with documented conflict (like SafeRoom vs Hallpass DNS).
 
+## Spike 0 (before large diffs)
+
+Confirm `NEFilterSocketFlow` exposes signing ID (and any CDHash) on the Macs you care about. DNS proxy already has signing ID on app-proxy flows; per-app **socket** allows need this.
+
 ## Testing (phase 2 exit)
 
 | Scenario | Expected winner |
 |----------|-----------------|
-| Feed deny CIDR + MDM allow signing ID to same IP | Allow |
+| Feed deny CIDR + rules allow signing ID to same IP | Allow |
+| Monitor on + winning deny | Flow allowed; would-block logged |
 | Two rules same rank, one domain one CIDR for same destination | Per Workshop remote tier |
-| DNS deny domain + connection allow team ID | Clarify per-kind evaluation (DNS event vs socket) |
+| DNS deny domain + DNS allow hostname | Allow hostname |
+| DNS event vs socket event | Independent evaluators (kinds never compete) |
 | Malformed rule file | Keep last good; `DEGRADED` |
+| Cookbook `rules.json` + `list.txt` over HTTPS | Sync without local edits |
+
+Full matrix: `docs/phase2-validation.md` (to be added with implementation).

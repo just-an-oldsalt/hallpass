@@ -39,9 +39,17 @@ After `make release`, install the signed apps into `/Applications` (not for flee
 make install
 ```
 
-`make install` stops the Hallpass window and the menu-bar agent, removes the old bundles, and copies from the release cache. It needs your sudo password. If copy fails with **Operation not permitted**, turn **Hallpass** off under **System Settings → General → Login Items & Extensions → Network Extensions**, then run `make install` again.
+`make install` quits **every** running Hallpass and Hallpass Agent (including an Xcode **Debug** build under DerivedData), replaces the bundles in `/Applications`, runs **`Hallpass --activate`**, and opens the installed app and agent. It needs your sudo password. If copy fails with **Operation not permitted**, turn **Hallpass** off under **System Settings → General → Login Items & Extensions → Network Extensions**, then run `make install` again.
 
 `make update` runs `make release` and then `make install`.
+
+### System extension upgrades (production)
+
+Apple’s intended path for a higher `CFBundleVersion` is: ship a new app bundle, submit an activation request, return `.replace` from `actionForReplacingExtension`, and macOS stops the old extension and starts the new one **without a reboot** ([WWDC19 — System Extensions](https://developer.apple.com/videos/play/wwdc2019/702/)). Fleet installs use the same flow: `tools/package.sh` replaces `/Applications/Hallpass.app`, and the post-install script runs `Hallpass --activate`.
+
+When the automatic swap races (common during rapid `make install` while an older build is still loaded), macOS can leave the previous build **waiting to uninstall on reboot** and status XPC fails until you restart. Hallpass mitigates that by, after a successful replace, running **deactivate → activate** once (`App/Shared/SystemExtensionInstaller.swift`), matching a pattern other Network Extension apps use when replacement is flaky. A reboot is still possible if macOS reports **activates after reboot** (for example when the old build could not be torn down in-session).
+
+Do not rely on `systemextensionsctl uninstall` on end-user Macs while **System Integrity Protection** is on; that tool is for recovery environments. `systemextensionsctl gc` does not remove extensions that are only **waiting to uninstall on reboot**.
 
 After install, the package starts **Hallpass Agent** once for the logged-in user (menu bar, local block notifications). Users can enable **Open at login** in the agent menu.
 

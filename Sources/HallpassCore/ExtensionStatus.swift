@@ -20,13 +20,16 @@ public struct ExtensionStatus: Codable, Sendable, Equatable {
     public var events: EventSummary?
     /// The permit list from a URL or a file. Nil when the policy has neither.
     public var permitFeed: FeedStatus?
+    /// Workshop-shaped rules from `RulesURL`. Nil when not configured.
+    public var rulesFeed: RulesFeedStatus?
 
     public init(
         version: String, startedAt: Date, policy: PolicySummary, list: ListSummary?,
         lastAttempt: Attempt?, lastSuccessAt: Date?, nextRefreshAt: Date?,
         consecutiveFailures: Int, counters: CounterValues, events: EventSummary? = nil,
-        permitFeed: FeedStatus? = nil
+        permitFeed: FeedStatus? = nil, rulesFeed: RulesFeedStatus? = nil
     ) {
+        self.rulesFeed = rulesFeed
         self.permitFeed = permitFeed
         self.version = version
         self.startedAt = startedAt
@@ -73,9 +76,51 @@ public struct ExtensionStatus: Codable, Sendable, Equatable {
         public var permitFailOpen: Bool?
         /// False with `PermitDenyEvents` off. Nil otherwise.
         public var permitDenyEvents: Bool?
+        public var rulesURL: String?
+        public var rulesPath: String?
+        public var rulesSHA256Check: Bool?
 
         /// True when a permit list comes from a URL or a file.
         public var hasPermitFeed: Bool { permitListURL != nil || permitListPath != nil }
+    }
+
+    public struct RulesSummary: Codable, Sendable, Equatable {
+        public var source: String
+        public var loadedAt: Date
+        public var ruleCount: Int
+        public var sha256Prefix: String
+        public var ignoredCount: Int
+
+        public init(
+            source: String, loadedAt: Date, ruleCount: Int, sha256Prefix: String, ignoredCount: Int
+        ) {
+            self.source = source
+            self.loadedAt = loadedAt
+            self.ruleCount = ruleCount
+            self.sha256Prefix = sha256Prefix
+            self.ignoredCount = ignoredCount
+        }
+    }
+
+    public struct RulesFeedStatus: Codable, Sendable, Equatable {
+        public var rules: RulesSummary?
+        public var lastAttempt: Attempt?
+        public var lastSuccessAt: Date?
+        public var nextRefreshAt: Date?
+        public var consecutiveFailures: Int
+        public var ignoredKeys: [String]?
+
+        public init(
+            rules: RulesSummary?, lastAttempt: Attempt?, lastSuccessAt: Date?, nextRefreshAt: Date?,
+            consecutiveFailures: Int, ignoredKeys: [String]? = nil
+        ) {
+            self.rules = rules
+            self.lastAttempt = lastAttempt
+            self.lastSuccessAt = lastSuccessAt
+            self.nextRefreshAt = nextRefreshAt
+            self.consecutiveFailures = consecutiveFailures
+            self.ignoredKeys = ignoredKeys
+        }
     }
 
     /// The state of one downloaded list besides the threat list.
@@ -173,7 +218,10 @@ extension ExtensionStatus.PolicySummary {
             permitListURL: policy.permitListURL.map(Self.redacted),
             permitListPath: policy.permitListPath,
             permitFailOpen: policy.permitFailOpen && policy.permitFeedPolicy != nil ? true : nil,
-            permitDenyEvents: policy.permitOnly && !policy.permitDenyEvents ? false : nil)
+            permitDenyEvents: policy.permitOnly && !policy.permitDenyEvents ? false : nil,
+            rulesURL: policy.rulesURL.map(Self.redacted),
+            rulesPath: policy.rulesURL != nil ? policy.rulesPath : nil,
+            rulesSHA256Check: policy.rulesSHA256URL != nil ? true : nil)
     }
 
     public static func redacted(_ url: URL) -> String {
