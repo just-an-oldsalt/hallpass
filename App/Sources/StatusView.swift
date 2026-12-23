@@ -466,9 +466,30 @@ private struct DevSection: View {
         } header: {
             Label("Development build", systemImage: "hammer")
         } footer: {
-            Text("Not in fleet builds. Under MDM, the profile turns the proxy on, and the app turns the socket filter on with it.")
-                .font(.caption).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                if let xcodeDebugNote {
+                    Text(xcodeDebugNote)
+                        .font(.caption).foregroundStyle(.orange)
+                }
+                Text("Not in fleet builds. Under MDM, the profile turns the proxy on, and the app turns the socket filter on with it.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
+    }
+
+    /// Xcode **Debug** is Apple Development–signed. The running extension only accepts
+    /// Developer ID clients (the app in `/Applications` after `make release && make install`).
+    private var xcodeDebugNote: String? {
+        #if DEBUG
+        guard Bundle.main.bundleURL.path.contains("DerivedData") else { return nil }
+        return """
+        This window is from an Xcode Debug build, not /Applications/Hallpass.app. \
+        Activation and status XPC will fail while the notarized dev build is installed. \
+        Quit this copy and open Hallpass from /Applications (or stop the /Applications copy before Run from Xcode).
+        """
+        #else
+        return nil
+        #endif
     }
 }
 #endif

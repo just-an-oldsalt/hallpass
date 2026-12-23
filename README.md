@@ -8,7 +8,7 @@ The app is `com.oldsalt.hallpass`. One system extension, `com.oldsalt.hallpass.n
 
 ## Status
 
-**Phase 0 and Phase 1 are complete** in this repo (identity, MDM, DNS + IPv4 socket enforcement from the shared list). **Phase 2** (Workshop `RulesURL`, per-app rules) is planning only.
+**Phase 0 and Phase 1 are complete** (identity, MDM, DNS + IPv4 socket enforcement). **Phase 2** adds `RulesURL` JSON sync, Workshop-shaped evaluator, and per-app socket/DNS rules on top of the threat list.
 
 Fleet sign-off checklist: [docs/phase1-validation.md](docs/phase1-validation.md).
 

@@ -13,13 +13,16 @@ import Synchronization
 /// are not permitted. A crash is not covered. While launchd restarts the
 /// extension, queries in that gap fail (docs/threat-model.md).
 final class DNSProxyProvider: NEDNSProxyProvider, NEAppProxyUDPFlowHandling, @unchecked Sendable {
-    private let filter = DNSFilter(store: BlocklistStore())
+    private let ruleStore = RuleSetStore()
+    private let blocklistStore = BlocklistStore()
+    private lazy var filter = DNSFilter(store: blocklistStore, ruleStore: ruleStore)
     /// Block events for the event URL. Empty and off when the policy has none.
     private let events = EventBuffer()
     /// Written by startProxy and read by stopProxy, which can run on
     /// different threads.
     private let loader = Mutex<ListLoader?>(nil)
     private let permitLoader = Mutex<ListLoader?>(nil)
+    private let rulesLoader = Mutex<RulesLoader?>(nil)
     private let poster = Mutex<EventPoster?>(nil)
 
     // Completion-handler forms, not the async overrides: the async ones pass a
@@ -45,15 +48,18 @@ final class DNSProxyProvider: NEDNSProxyProvider, NEAppProxyUDPFlowHandling, @un
         // a Mac with no threat list must still deny unpermitted names. This
         // comes before the loaders start, because each one then changes only
         // its own part of the store.
-        filter.store.replace(policy.blocklist(.empty))
-        guard let loader = ListLoader(policy: policy, store: filter.store) else {
+        blocklistStore.replace(policy.blocklist(.empty))
+        guard let loader = ListLoader(policy: policy, store: blocklistStore) else {
             return completionHandler(nil)
         }
         self.loader.withLock { $0 = loader }
         Task { await loader.start() }
-        let permitLoader = ListLoader(policy: policy, store: filter.store, kind: .permit)
+        let permitLoader = ListLoader(policy: policy, store: blocklistStore, kind: .permit)
         self.permitLoader.withLock { $0 = permitLoader }
         if let permitLoader { Task { await permitLoader.start() } }
+        let rulesLoader = RulesLoader(policy: policy, store: ruleStore)
+        self.rulesLoader.withLock { $0 = rulesLoader }
+        if let rulesLoader { Task { await rulesLoader.start() } }
         let poster = EventPoster(policy: policy, buffer: events, version: Self.version)
         events.setEnabled(poster != nil)
         filter.configure(
@@ -87,6 +93,14 @@ final class DNSProxyProvider: NEDNSProxyProvider, NEAppProxyUDPFlowHandling, @un
                         list: p.list, lastAttempt: p.attempt, lastSuccessAt: p.lastSuccessAt,
                         nextRefreshAt: p.nextRefreshAt, consecutiveFailures: p.failures)
                 }
+                var rulesFeed: ExtensionStatus.RulesFeedStatus?
+                if let rulesLoader = self.rulesLoader.withLock({ $0 }) {
+                    let r = await rulesLoader.status()
+                    rulesFeed = .init(
+                        rules: r.rules, lastAttempt: r.attempt, lastSuccessAt: r.lastSuccessAt,
+                        nextRefreshAt: r.nextRefreshAt, consecutiveFailures: r.failures,
+                        ignoredKeys: r.ignored.isEmpty ? nil : r.ignored)
+                }
                 var values = counters.values
                 if let socket = ExtensionHooks.socketCounters.withLock({ $0 }) {
                     let extra = socket.values
@@ -100,14 +114,15 @@ final class DNSProxyProvider: NEDNSProxyProvider, NEAppProxyUDPFlowHandling, @un
                     version: Self.version, startedAt: startedAt, policy: summary, list: s.list,
                     lastAttempt: s.attempt, lastSuccessAt: s.lastSuccessAt, nextRefreshAt: s.nextRefreshAt,
                     consecutiveFailures: s.failures, counters: values, events: eventSummary,
-                    permitFeed: permitFeed)
+                    permitFeed: permitFeed, rulesFeed: rulesFeed)
             },
             refreshNow: {
                 let threat = await loader.refreshNow()
                 let permit = await permitLoader?.refreshNow() ?? false
+                let rules = await self.rulesLoader.withLock({ $0 })?.refreshNow() ?? false
                 let hook = ExtensionHooks.refreshSockets.withLock { $0 }
                 let sockets = await hook?() ?? false
-                return threat || permit || sockets
+                return threat || permit || rules || sockets
             }))
         // Never fail the start because of the list: fail-open.
         completionHandler(nil)
@@ -120,6 +135,7 @@ final class DNSProxyProvider: NEDNSProxyProvider, NEAppProxyUDPFlowHandling, @un
         Log.provider.notice("stopProxy reason=\(reason.rawValue, privacy: .public)")
         if let loader = loader.withLock({ $0 }) { Task { await loader.stop() } }
         if let permitLoader = permitLoader.withLock({ $0 }) { Task { await permitLoader.stop() } }
+        if let rulesLoader = rulesLoader.withLock({ $0 }) { Task { await rulesLoader.stop() } }
         ControlServer.shared.register(nil)
         guard let poster = poster.withLock({ $0 }) else {
             events.setEnabled(false)

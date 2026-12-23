@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Phase 0 and Phase 1 are complete in the product.** See [phase1-validation.md](../phase1-validation.md) for sign-off tests. Phase 2 is not started.
+> **Phase 0 and Phase 1 are complete in the product.** See [phase1-validation.md](../phase1-validation.md) for sign-off tests. Phase 2 is **implemented** — finish on-device validation and production polish per [productionization.md](productionization.md).
 
 ## Phase 0 — Rename and extension shell — **complete**
 
@@ -38,7 +38,9 @@ Goal: **Same threat list as SafeRoom** additionally blocks **outbound TCP/UDP to
 
 ---
 
-## Phase 2 — Workshop rule sync and application controls — **not started**
+## Phase 2 — Workshop rule sync and application controls — **implemented (validate + productionize)**
+
+Polish, install/upgrade, UI, and cookbook fixtures: **[productionization.md](productionization.md)**.
 
 Goal: **Allow/deny by signing ID and team ID** and remote matchers; rules synced like lists.
 
@@ -50,7 +52,7 @@ Goal: **Allow/deny by signing ID and team ID** and remote matchers; rules synced
 - Connection matchers: CIDR, domain, hostname; ports; protocol; direction
 - DNS rule kind merged with existing `DNSFilter` (or single evaluator feeding both providers)
 - Compiled feed rules: low rank, silent deny from `list.txt`
-- MDM: `NetworkFlowDefaultAction`, optional inline `VendorConfig` for defaults
+- Sockets: default **allow** when no rule matches (targeted blocks only; no fleet socket whitelist mode)
 - `NEFilterControlProvider` (or app-pushed filter rules on disk) for atomic rule updates
 
 ### Out of scope
@@ -61,7 +63,7 @@ Goal: **Allow/deny by signing ID and team ID** and remote matchers; rules synced
 
 ### Exit criteria
 
-1. MDM-delivered rule: “allow `TEAMID:com.corp.app` → `corp.example.com`” overrides feed deny for that app.
+1. Rules-delivered allow: `TEAMID:com.corp.app` → listed CIDR overrides feed deny for that app only (see cookbook `rules.json` fixture).
 2. Import sample Workshop JSON fragment without manual editing (subset documented).
 3. Precedence matches Workshop doc for the implemented fields (spot-check cases in tests).
 

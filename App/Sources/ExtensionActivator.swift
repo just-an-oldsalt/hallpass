@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 import HallpassCore
-import SystemExtensions
 
 /// Asks macOS to install or update the DNS proxy system extension.
 ///
@@ -10,47 +9,24 @@ import SystemExtensions
 /// proxy on. Without MDM, the user approves it in System Settings.
 @Observable
 @MainActor
-final class ExtensionActivator: NSObject {
-    nonisolated static var extensionID: String { Identity.current.extensionID }
+final class ExtensionActivator {
+    nonisolated static var extensionID: String { SystemExtensionInstaller.extensionID }
 
     private(set) var state = "Not requested"
+    private let installer = SystemExtensionInstaller()
 
     func activate() {
-        state = "Requesting activation"
-        let request = OSSystemExtensionRequest.activationRequest(
-            forExtensionWithIdentifier: Self.extensionID, queue: .main)
-        request.delegate = self
-        OSSystemExtensionManager.shared.submitRequest(request)
-    }
-}
-
-extension ExtensionActivator: OSSystemExtensionRequestDelegate {
-    nonisolated func request(
-        _ request: OSSystemExtensionRequest,
-        actionForReplacingExtension existing: OSSystemExtensionProperties,
-        withExtension ext: OSSystemExtensionProperties
-    ) -> OSSystemExtensionRequest.ReplacementAction {
-        // Never downgrade: an older build could reopen a fixed hole. To roll
-        // back, ship the old code with a higher build number.
-        let installed = Int(existing.bundleVersion) ?? 0
-        let offered = Int(ext.bundleVersion) ?? 0
-        return offered >= installed ? .replace : .cancel
-    }
-
-    nonisolated func requestNeedsUserApproval(_ request: OSSystemExtensionRequest) {
-        Task { @MainActor in state = "Waiting for approval in System Settings" }
-    }
-
-    nonisolated func request(
-        _ request: OSSystemExtensionRequest,
-        didFinishWithResult result: OSSystemExtensionRequest.Result
-    ) {
-        let text = result == .completed ? "Activated" : "Activated after reboot"
-        Task { @MainActor in state = text }
-    }
-
-    nonisolated func request(_ request: OSSystemExtensionRequest, didFailWithError error: Error) {
-        let text = "Failed: \(error.localizedDescription)"
-        Task { @MainActor in state = text }
+        installer.activate(onStatus: { [weak self] text in
+            Task { @MainActor in self?.state = text }
+        }, completion: { [weak self] outcome in
+            Task { @MainActor in
+                switch outcome {
+                case .activated: self?.state = "Activated"
+                case .activatesAfterReboot: self?.state = "Activated after reboot"
+                case .waitingForApproval: self?.state = "Waiting for approval in System Settings"
+                case .failed(let message): self?.state = "Failed: \(message)"
+                }
+            }
+        })
     }
 }

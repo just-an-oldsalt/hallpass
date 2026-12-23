@@ -10,6 +10,7 @@ public struct ProviderPolicy: Sendable, Equatable {
     /// file a standard user can edit.
     public static let listFolder = "/Library/Application Support/Hallpass/"
     public static let defaultListPath = listFolder + "blocklist.txt"
+    public static let defaultRulesPath = listFolder + "rules.json"
 
     /// HTTPS URL of the list. When set, it is the primary source.
     public var listURL: URL?
@@ -87,6 +88,13 @@ public struct ProviderPolicy: Sendable, Equatable {
     /// Policy values that were present but unusable, with the reason, for
     /// the log. Without this, a typo silently becomes a default.
     public var ignored: [String] = []
+    /// HTTPS JSON network rules (`RulesURL`), parallel to the threat list.
+    public var rulesURL: URL?
+    public var rulesSHA256URL: URL?
+    public var rulesAuth: Auth = .none
+    public var rulesRefreshInterval: Duration = .seconds(3600)
+    public var rulesPath: String = defaultRulesPath
+    public var maxRulesBytes: Int = 16 << 20
 
     public static let minimumRefresh: Duration = .seconds(300)
     public static let configuredByKey = "ConfiguredBy"
@@ -161,6 +169,20 @@ public struct ProviderPolicy: Sendable, Equatable {
             ignored.append("PermitListSHA256URL: needs a PermitListURL")
         }
         if eventAllQueries, eventURL == nil { ignored.append("EventAllQueries: needs EventURL") }
+        if let path = path("RulesPath", config) { rulesPath = path }
+        rulesURL = url("RulesURL", config)
+        rulesSHA256URL = url("RulesSHA256URL", config)
+        rulesAuth = Self.auth(config["RulesAuth"])
+        if let seconds = Self.int(config["RulesRefreshSeconds"]) {
+            rulesRefreshInterval = .seconds(min(max(seconds, 300), 7 * 86_400))
+        }
+        if let megabytes = Self.int(config["MaxRulesMegabytes"]) {
+            maxRulesBytes = min(max(megabytes, 1), 256) << 20
+        }
+        if rulesURL == nil, rulesSHA256URL != nil {
+            rulesSHA256URL = nil
+            ignored.append("RulesSHA256URL: needs a RulesURL")
+        }
         configuredByApp = config[Self.configuredByKey] as? String == Self.configuredByApp
     }
 
@@ -175,7 +197,7 @@ public struct ProviderPolicy: Sendable, Equatable {
     /// download one. Exact name only: if
     /// a URL sits on a shared host, the names under it stay blockable.
     public var listHostRules: [DomainRule] {
-        [listURL, listSHA256URL, eventURL, permitListURL, permitListSHA256URL].compactMap { url in
+        [listURL, listSHA256URL, eventURL, permitListURL, permitListSHA256URL, rulesURL, rulesSHA256URL].compactMap { url in
             guard let host = url?.host()?.lowercased(), IPAddress.parse(Substring(host)) == nil else { return nil }
             return DomainRule(name: host, match: .exact)
         }
@@ -202,6 +224,20 @@ public struct ProviderPolicy: Sendable, Equatable {
         feed.refreshInterval = refreshInterval
         feed.maxChangePercent = maxChangePercent
         feed.maxListBytes = maxListBytes
+        return feed
+    }
+
+    /// Policy shape for `RulesLoader` when `RulesURL` or `RulesPath` is set.
+    public var rulesFeedPolicy: ProviderPolicy? {
+        guard rulesURL != nil else { return nil }
+        var feed = ProviderPolicy()
+        feed.listURL = rulesURL
+        feed.listPath = rulesPath.isEmpty ? Self.defaultRulesPath : rulesPath
+        feed.listSHA256URL = rulesSHA256URL
+        feed.auth = rulesAuth
+        feed.refreshInterval = rulesRefreshInterval
+        feed.maxListBytes = maxRulesBytes
+        feed.maxChangePercent = 0
         return feed
     }
 

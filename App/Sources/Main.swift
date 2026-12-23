@@ -139,7 +139,9 @@ enum CommandLineTool {
     /// took 15 seconds.
     private static func fetch(refresh: Bool) -> ControlClient.Outcome {
         var outcome = ControlClient.fetchBlocking(refresh: refresh)
-        for _ in 0..<5 {
+        // After a system-extension swap, mach/XPC can lag; retry longer than a
+        // normal status read.
+        for _ in 0..<15 {
             guard case .failure(let error) = outcome, !(error is ControlClient.ClientError) else { break }
             Thread.sleep(forTimeInterval: 1)
             outcome = ControlClient.fetchBlocking(refresh: refresh)
@@ -183,21 +185,33 @@ final class CommandLineEnabler: @unchecked Sendable {
     }
 }
 
-/// The same request as the window's activator, without a window.
-///
-/// `@unchecked Sendable`: the request, its delegate calls, and the timeout all
-/// run on the main queue.
-final class CommandLineActivator: NSObject, OSSystemExtensionRequestDelegate, @unchecked Sendable {
+/// Headless activation for package post-install and `Hallpass --activate`.
+final class CommandLineActivator: @unchecked Sendable {
     private(set) var result: Int32?
     private(set) var message = ""
+    private let installer: SystemExtensionInstaller
+
+    init() {
+        let installer = SystemExtensionInstaller()
+        installer.finishWhenNeedsApproval = true
+        self.installer = installer
+    }
 
     func submit() {
-        let request = OSSystemExtensionRequest.activationRequest(
-            forExtensionWithIdentifier: ExtensionActivator.extensionID, queue: .main)
-        request.delegate = self
-        OSSystemExtensionManager.shared.submitRequest(request)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [self] in
-            finish(1, "no answer from macOS within 60 seconds")
+        installer.activate(onStatus: { _ in }) { [self] outcome in
+            switch outcome {
+            case .activated:
+                finish(0, "extension activated")
+            case .activatesAfterReboot:
+                finish(0, "extension activates after a reboot")
+            case .waitingForApproval:
+                finish(3, "waiting for approval: install the MDM profile, or approve in System Settings")
+            case .failed(let text):
+                finish(1, "activation failed: \(text)")
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 120) { [self] in
+            finish(1, "no answer from macOS within 120 seconds")
         }
     }
 
@@ -205,29 +219,5 @@ final class CommandLineActivator: NSObject, OSSystemExtensionRequestDelegate, @u
         guard result == nil else { return }
         message = text
         result = code
-    }
-
-    func request(
-        _ request: OSSystemExtensionRequest,
-        actionForReplacingExtension existing: OSSystemExtensionProperties,
-        withExtension ext: OSSystemExtensionProperties
-    ) -> OSSystemExtensionRequest.ReplacementAction {
-        // Never downgrade: an older build could reopen a fixed hole. To roll
-        // back, ship the old code with a higher build number.
-        let installed = Int(existing.bundleVersion) ?? 0
-        let offered = Int(ext.bundleVersion) ?? 0
-        return offered >= installed ? .replace : .cancel
-    }
-
-    func requestNeedsUserApproval(_ request: OSSystemExtensionRequest) {
-        finish(3, "waiting for approval: install the MDM profile, or approve in System Settings")
-    }
-
-    func request(_ request: OSSystemExtensionRequest, didFinishWithResult result: OSSystemExtensionRequest.Result) {
-        finish(0, result == .completed ? "extension activated" : "extension activates after a reboot")
-    }
-
-    func request(_ request: OSSystemExtensionRequest, didFailWithError error: Error) {
-        finish(1, "activation failed: \(error.localizedDescription)")
     }
 }

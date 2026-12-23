@@ -125,7 +125,7 @@ public enum ListUpdate {
 
     /// The first 64 hex characters, so both a bare hash and the
     /// `<hash>  <filename>` output of `shasum -a 256` work.
-    static func parseHash(_ text: String) -> [UInt8]? {
+    public static func parseHash(_ text: String) -> [UInt8]? {
         let hexText = text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(64)
         guard hexText.count == 64 else { return nil }
         var out: [UInt8] = []
@@ -139,7 +139,7 @@ public enum ListUpdate {
         return out
     }
 
-    static func hex(_ bytes: [UInt8]) -> String {
+    public static func hex(_ bytes: [UInt8]) -> String {
         bytes.map { String(format: "%02x", $0) }.joined()
     }
 }

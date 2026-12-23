@@ -40,15 +40,57 @@ public final class SocketFilter: Sendable {
 
     /// `address` is nil for a hostname, an IPv6 endpoint, or a flow whose
     /// remote end could not be read. Those pass.
-    public func decide(address: IPAddress?, transport: Transport, direction: Direction) -> Verdict {
+    public func decide(
+        address: IPAddress?, transport: Transport, direction: Direction, port: UInt16 = 0,
+        signingID: String? = nil, rules: RuleEvaluator? = nil
+    ) -> Verdict {
         guard direction == .outbound, transport == .tcp || transport == .udp else { return .allow }
         counters.socketFlows.add(1, ordering: .relaxed)
-        // Phase 1 enforces IPv4 ranges only. A listed name, or a listed
-        // IPv6 prefix, does not block the socket.
-        guard let address, case .v4 = address, store.current.isBlocked(address) else {
+        guard let address, case .v4(let ipv4) = address else {
             SocketMetrics.record(verdict: .allow)
             return .allow
         }
+        let feedBlock = store.current.isBlocked(address)
+        if let rules {
+            let proto: UInt8 = transport == .tcp ? 6 : 17
+            let event = ConnectionEvent(
+                remoteIPv4: ipv4, port: port, protocolNumber: proto, direction: direction,
+                signingID: signingID, feedBlocksIPv4: feedBlock)
+            if let verdict = rules.connection(event, monitorOnly: isMonitorOnly) {
+                return applyRuleVerdict(verdict, address: address)
+            }
+        }
+        guard feedBlock else {
+            SocketMetrics.record(verdict: .allow)
+            return .allow
+        }
+        return applyFeedBlock(address: address)
+    }
+
+    private func applyRuleVerdict(_ rule: RuleVerdict, address: IPAddress) -> Verdict {
+        switch rule.action {
+        case .allow, .audit:
+            SocketMetrics.record(verdict: .allow)
+            return .allow
+        case .deny, .silent_deny:
+            if rule.wouldEnforce, isMonitorOnly {
+                counters.socketWouldBlock.add(1, ordering: .relaxed)
+                let v: Verdict = .wouldDrop(address)
+                SocketMetrics.record(verdict: v)
+                return v
+            }
+            if rule.wouldEnforce {
+                counters.socketBlocked.add(1, ordering: .relaxed)
+                let v: Verdict = .drop(address)
+                SocketMetrics.record(verdict: v)
+                return v
+            }
+            SocketMetrics.record(verdict: .allow)
+            return .allow
+        }
+    }
+
+    private func applyFeedBlock(address: IPAddress) -> Verdict {
         let verdict: Verdict
         if isMonitorOnly {
             counters.socketWouldBlock.add(1, ordering: .relaxed)
