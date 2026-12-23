@@ -4,12 +4,14 @@ Hallpass rules are a **single JSON document** (`RulesURL`), not one rule per lin
 
 ## Cookbook hosting
 
-After Phase 2 ships sync, publish beside the existing list:
+Publish beside the existing list on **prod** or use the **dev** worker (same files, safe to break for Hallpass testing):
 
 | URL | File |
 |-----|------|
 | `https://cookbook.oldsalt.zone/rules.json` | `cookbook-rules.json` (this folder) |
 | `https://cookbook.oldsalt.zone/rules.json.sha256` | hex SHA-256 of `rules.json` (same pattern as `list.txt.sha256`) |
+| `https://cookbook-dev.oldsalt.zone/rules.json` | dev bucket (see [cookbook `dev/README.md`](https://github.com/just-an-oldsalt/cookbook/blob/main/dev/README.md)) |
+| `https://cookbook-dev.oldsalt.zone/rules.json.sha256` | dev SHA sidecar |
 
 ```sh
 RULES=tools/fixtures/cookbook-rules.json
