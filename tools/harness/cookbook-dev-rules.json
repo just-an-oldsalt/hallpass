@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "comment": "Hallpass dev harness: one exercised rule shape per kind/action. Pair with cookbook-dev list + list-overlay.txt and DNS at rules-test.oldsalt.zone.",
+  "rules": [
+    {
+      "name": "harness-allow-terminal-testnet",
+      "kind": "connection",
+      "action": "allow",
+      "rank": 100,
+      "direction": "outgoing",
+      "process_signing_ids": ["346JJCHZP7:com.apple.Terminal"],
+      "remote_addresses": ["198.51.100.0/24"],
+      "ports": [],
+      "protocols": [6, 17]
+    },
+    {
+      "name": "harness-connection-silent-deny-testnet-2",
+      "kind": "connection",
+      "action": "silent_deny",
+      "rank": 40,
+      "direction": "outgoing",
+      "remote_addresses": ["198.51.101.0/24"],
+      "ports": [],
+      "protocols": [6, 17]
+    },
+    {
+      "name": "harness-connection-audit-443-rules-test",
+      "kind": "connection",
+      "action": "audit",
+      "rank": 10,
+      "direction": "outgoing",
+      "remote_hostnames": ["rules-test.oldsalt.zone"],
+      "ports": ["443"],
+      "protocols": [6]
+    },
+    {
+      "name": "harness-dns-allow-api-exception",
+      "kind": "dns",
+      "action": "allow",
+      "rank": 200,
+      "remote_hostnames": ["api.rules-test.oldsalt.zone"]
+    },
+    {
+      "name": "harness-dns-deny-rules-test-zone",
+      "kind": "dns",
+      "action": "silent_deny",
+      "rank": 50,
+      "remote_domains": ["rules-test.oldsalt.zone"],
+      "dns_response": "nxdomain"
+    },
+    {
+      "name": "harness-dns-nodata-subdomain",
+      "kind": "dns",
+      "action": "silent_deny",
+      "rank": 55,
+      "remote_hostnames": ["nodata.harness.oldsalt.zone"],
+      "dns_response": "nodata"
+    },
+    {
+      "name": "harness-dns-priority-block",
+      "kind": "dns",
+      "action": "deny",
+      "priority": true,
+      "remote_hostnames": ["priority.harness.oldsalt.zone"],
+      "dns_response": "nxdomain"
+    },
+    {
+      "name": "harness-dns-feed-only-smoke",
+      "kind": "dns",
+      "action": "audit",
+      "rank": 5,
+      "remote_domains": ["block-harness.oldsalt.zone"]
+    }
+  ]
+}

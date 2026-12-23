@@ -12,6 +12,8 @@ Workshop-shaped rules via `RulesURL` on top of Phase 1 list enforcement. Run aga
 
 Fixture in repo: `tools/fixtures/cookbook-rules.json` (SHA `4d1f80a9ecb8bc7bb924f596f14a149c68fdbe4354656319e205d39451f19f5f`).
 
+For automated dev cookbook + DNS fixtures, see [harness.md](harness.md) and `tools/harness/sweep.sh`.
+
 ## Matrix
 
 | # | Case | Expected | Result |

@@ -1,0 +1,3 @@
+# Hallpass harness lines (appended to cookbook-dev list.txt). RFC 5737 TEST-NET.
+198.51.100.0/24
+block-harness.oldsalt.zone

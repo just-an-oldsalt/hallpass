@@ -23,6 +23,8 @@ Start here:
 | [docs/planning/phase2-workshop-rules.md](docs/planning/phase2-workshop-rules.md) | Rule sync, evaluator, Santa alignment |
 | [docs/planning/risks-and-holes.md](docs/planning/risks-and-holes.md) | What can fail, bypasses, unknowns |
 | [docs/phase1-validation.md](docs/phase1-validation.md) | Phase 1 on-device sign-off matrix |
+| [docs/harness.md](docs/harness.md) | Dev cookbook + automated enforcement sweep |
+| [docs/security-assessment.md](docs/security-assessment.md) | Bypass and exploit review (living doc) |
 | [docs/planning/rename-from-saferoom.md](docs/planning/rename-from-saferoom.md) | Phase 0 rename checklist (complete) |
 
 ## Relationship to SafeRoom

@@ -1,5 +1,5 @@
 # Hallpass. The .xcodeproj is generated from project.yml and not committed.
-.PHONY: open project test app release package install update icon bench clean install-test-list
+.PHONY: open project test app release package install update icon bench clean install-test-list harness-publish-dev harness-sweep
 
 ## Generate the project and open it.
 open: project
@@ -38,6 +38,14 @@ install:
 
 ## Developer ID rebuild, then install into /Applications.
 update: release install
+
+## Upload harness rules + list overlay to cookbook-dev R2.
+harness-publish-dev:
+	sh tools/harness/publish-dev-cookbook.sh
+
+## On-Mac enforcement sweep (apply-dev-policy.sh first).
+harness-sweep:
+	sh tools/harness/sweep.sh
 
 ## Installer package for MDM, from the release app.
 package:

@@ -62,7 +62,7 @@ Compact plan from Phase 2 dev work: what ships to fleets, what polishes the macO
 | # | Work | Detail |
 |---|------|--------|
 | 1 | **TEST-NET alignment** | Fixture allow uses `198.51.100.0/24`; cookbook list today blocks other `198.51.*` — add `198.51.100.0/24` to a cookbook test line **or** change fixture to a CIDR already on the list (e.g. `198.51.161.0/24`). |
-| 2 | **DNS smoke zone** | `api.rules-test.oldsalt.zone` → real A/AAAA in DNS so allow-over-domain-deny is observable. |
+| 2 | **DNS smoke zone** | Done: `api.rules-test.oldsalt.zone` (+ harness hosts) in Cloudflare; see `tools/harness/sweep.sh`. |
 | 3 | **Close validation matrix** | Rows 4–6: monitor+rules, bad rules hash, no-`RulesURL` regression. |
 | 4 | **Optional CLI** | `--enable-rules-cookbook` or document TestPolicy-only (no duplicate `--enable-cookbook` overwriting policy). |
 
