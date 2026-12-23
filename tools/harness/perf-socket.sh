@@ -101,6 +101,10 @@ case "$1" in
     [[ "${1:-}" == "--" ]] || usage
     shift
     [[ $# -gt 0 ]] || usage
+    if ! command -v "$1" >/dev/null 2>&1; then
+      echo "error: command not found: $1" >&2
+      exit 127
+    fi
     run_wrapped "$@"
     ;;
   *) usage ;;

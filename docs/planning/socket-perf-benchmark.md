@@ -76,7 +76,10 @@ Recorded with `/Applications` Hallpass, protection on, **cookbook-dev** list + 8
 | `burst-parallel 50` | 1 s | +51 | 0 | 0.7% / 1.3% | ~15 MB |
 | `dns 300` | 4 s | +305* | +300 | 12.6% / 16.5% | ~15 MB |
 | `wrap -- brew update` | 1 s (already current) | +11 | +3 | 0.2% / 0.4% | ~15 MB |
+| `wrap -- brew upgrade` | 341 s | +829 | +56 | **0.1% / 3.7%** | ~16 MB |
 
 \*System resolver activity during `dig` may bump socket counters; treat DNS CPU as the query-path signal, socket bursts as the connection-path signal.
 
-**Pilot follow-up:** paste rows for `wrap -- brew upgrade` and a heavy `nix build` when you run them (wall time + netd CPU lines from the script).
+**brew upgrade (2025-12-23):** Large formula bump (duckdb, imagemagick, opentofu, etc.); ~829 new socket flows over ~5.7 min with netd essentially idle (0.1% average CPU, 3.7% peak). Strong signal to ship socket filter without verdict caching on M-class desktops.
+
+**Nix:** Not installed on the baseline Mac (`nix: command not found`). Run the same `wrap -- nix build …` on a Nix-heavy machine when available.
