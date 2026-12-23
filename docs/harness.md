@@ -66,4 +66,7 @@ Bypass and exploitation angles (DoH, IPv6, XPC, supply chain, cache poisoning) a
 ```sh
 make harness-publish-dev   # R2 upload
 make harness-sweep         # local sweep (assumes policy already applied)
+make harness-perf-socket   # quick synthetic socket burst + netd CPU samples
 ```
+
+Socket filter benchmarking (brew, Nix, `wrap --`): [planning/socket-perf-benchmark.md](planning/socket-perf-benchmark.md).

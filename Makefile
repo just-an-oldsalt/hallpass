@@ -1,5 +1,5 @@
 # Hallpass. The .xcodeproj is generated from project.yml and not committed.
-.PHONY: open project test app release package install update icon bench clean install-test-list harness-publish-dev harness-sweep
+.PHONY: open project test app release package install update icon bench clean install-test-list harness-publish-dev harness-sweep harness-perf-socket
 
 ## Generate the project and open it.
 open: project
@@ -46,6 +46,10 @@ harness-publish-dev:
 ## On-Mac enforcement sweep (apply-dev-policy.sh first).
 harness-sweep:
 	sh tools/harness/sweep.sh
+
+## Socket/DNS workload sampling (see docs/planning/socket-perf-benchmark.md).
+harness-perf-socket:
+	sh tools/harness/perf-socket.sh burst-tcp 200
 
 ## Installer package for MDM, from the release app.
 package:
