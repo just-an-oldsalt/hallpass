@@ -22,6 +22,7 @@ struct HallpassApp: App {
                     filter.refresh()
                 }
                 .onChange(of: scenePhase) { _, phase in
+                    monitor.pollsWhileActive = phase == .active
                     if phase == .active {
                         proxy.refresh()
                         filter.refresh()
@@ -54,6 +55,8 @@ final class StatusMonitor {
     /// True after the first answer or failure. Before it, the window cannot
     /// tell a managed Mac from an unmanaged one.
     private(set) var answered = false
+    /// Status polling runs only while the window scene is active.
+    var pollsWhileActive = true
 
     func poll() async {
         #if DEBUG
@@ -68,7 +71,7 @@ final class StatusMonitor {
         }
         #endif
         while !Task.isCancelled {
-            if !refreshing { apply(await ControlClient.fetch(refresh: false)) }
+            if pollsWhileActive, !refreshing { apply(await ControlClient.fetch(refresh: false)) }
             try? await Task.sleep(for: .seconds(5))
         }
     }
