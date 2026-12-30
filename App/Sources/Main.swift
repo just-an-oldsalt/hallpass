@@ -20,6 +20,8 @@ import Synchronization
 ///             and MonitorOnly (needs `make install-test-list`)
 /// --enable-local
 ///             same list, enforcement on (blocks example.com and 198.51.100.1)
+/// --enable-dev-harness
+///             enforce mode with cookbook-dev list + rules (see tools/harness)
 @main
 enum Main {
     static func main() {
@@ -40,6 +42,9 @@ enum Main {
             var local = UserSettings.localMonitorTest
             local.monitorOnly = false
             exit(CommandLineTool.enable(local))
+        } else if args.contains("--enable-dev-harness") {
+            let base = ProcessInfo.processInfo.environment["COOKBOOK_DEV"] ?? "https://cookbook-dev.oldsalt.zone"
+            exit(CommandLineTool.enableHarness(base: base))
         }
         #if HALLPASS_DEV_CONTROLS
         consumeTestPolicyArgument()
@@ -106,6 +111,10 @@ enum CommandLineTool {
         return activator.result ?? 1
     }
 
+    static func enableHarness(base: String) -> Int32 {
+        enable(configuration: UserSettings.cookbookDevHarnessConfiguration(base: base))
+    }
+
     /// Exit 0 when the proxy and filter are enabled, 1 on failure.
     static func enable(_ settings: UserSettings) -> Int32 {
         for problem in settings.problems {
@@ -119,8 +128,21 @@ enum CommandLineTool {
                 return 1
             }
         }
+        return awaitEnable { $0.start(settings) }
+    }
+
+    static func enable(configuration: [String: Any]) -> Int32 {
+        let policy = ProviderPolicy(configuration)
+        guard policy.ignored.isEmpty else {
+            printError(policy.ignored.joined(separator: "; "))
+            return 1
+        }
+        return awaitEnable { $0.startHarness(configuration) }
+    }
+
+    private static func awaitEnable(_ run: (CommandLineEnabler) -> Void) -> Int32 {
         let runner = CommandLineEnabler()
-        runner.start(settings)
+        run(runner)
         let deadline = Date().addingTimeInterval(120)
         while !runner.finished, Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.2))
@@ -156,6 +178,11 @@ enum CommandLineTool {
 
 import SystemExtensions
 
+private final class HarnessPolicyBox: @unchecked Sendable {
+    let configuration: [String: Any]
+    init(_ configuration: [String: Any]) { self.configuration = configuration }
+}
+
 /// Turns the DNS proxy and socket filter on with the same code path as the app.
 final class CommandLineEnabler: @unchecked Sendable {
     private let outcome = Mutex<(code: Int32?, text: String)>((nil, ""))
@@ -170,6 +197,20 @@ final class CommandLineEnabler: @unchecked Sendable {
             let filter = FilterConfigurator()
             proxy.filter = filter
             if let error = await proxy.save(settings, enabled: true) {
+                finish(1, "enable failed: \(error)")
+            } else {
+                finish(0, "protection enabled")
+            }
+        }
+    }
+
+    nonisolated func startHarness(_ configuration: [String: Any]) {
+        let box = HarnessPolicyBox(configuration)
+        Task { @MainActor in
+            let proxy = ProxyConfigurator()
+            let filter = FilterConfigurator()
+            proxy.filter = filter
+            if let error = await proxy.saveHarnessPolicy(box.configuration, enabled: true) {
                 finish(1, "enable failed: \(error)")
             } else {
                 finish(0, "protection enabled")

@@ -95,6 +95,28 @@ public struct UserSettings: Sendable, Equatable {
     public static let listSourceConfigurationKeys = [
         "ListURL", "ListSHA256URL", "Auth", "ListPath",
     ]
+    /// Cleared when applying a full harness policy (list + rules feeds).
+    public static let harnessPolicyKeys = listSourceConfigurationKeys + [
+        "RulesURL", "RulesSHA256URL", "RulesPath", "Sha256Check", "MonitorOnly",
+    ]
+
+    /// Enforce-mode policy for `tools/harness` against cookbook-dev. Works with
+    /// fleet and dev builds via `Hallpass --enable-dev-harness`.
+    public static func cookbookDevHarnessConfiguration(
+        base: String = "https://cookbook-dev.oldsalt.zone"
+    ) -> [String: Any] {
+        var root = base.trimmingCharacters(in: .whitespacesAndNewlines)
+        while root.hasSuffix("/") { root.removeLast() }
+        return [
+            ProviderPolicy.configuredByKey: ProviderPolicy.configuredByApp,
+            "ListURL": "\(root)/list.txt",
+            "ListSHA256URL": "\(root)/list.txt.sha256",
+            "RulesURL": "\(root)/rules.json",
+            "RulesSHA256URL": "\(root)/rules.json.sha256",
+            "Sha256Check": true,
+            "RefreshSeconds": 3600,
+        ]
+    }
 
     /// Policy dictionary to write into Network Extension preferences.
     ///

@@ -85,6 +85,15 @@ else
   record "xpc-status" fail "exit=$STATUS_EXIT (extension/proxy off?)"
 fi
 
+if [[ "$STATUS_EXIT" -eq 0 && -n "$STATUS_JSON" ]] && command -v jq >/dev/null; then
+  mon="$(jq -r '.policy.monitorOnly // false' <<<"$STATUS_JSON")"
+  rules_url="$(jq -r '.policy.rulesURL // ""' <<<"$STATUS_JSON")"
+  if [[ "$mon" == "true" || "$rules_url" != *cookbook-dev* ]]; then
+    red "Policy is not cookbook-dev enforce mode. Run: tools/harness/apply-dev-policy.sh"
+    red "  (Fleet builds ignore -TestPolicy; use Hallpass --enable-dev-harness.)"
+  fi
+fi
+
 if command -v jq >/dev/null 2>&1 && [[ -n "$STATUS_JSON" ]]; then
   rc="$(jq -r '.rulesFeed.rules.ruleCount // 0' <<<"$STATUS_JSON")"
   if [[ "$rc" -ge 8 ]]; then

@@ -56,12 +56,26 @@ final class ProxyConfigurator {
     /// `ConfigurationAccess` first; this method checks again that the
     /// configuration it replaces is the app's own.
     func save(_ settings: UserSettings, enabled: Bool) async -> String? {
-        saving = true
-        defer { saving = false }
         let manager = NEDNSProxyManager.shared()
         if let error = await load(manager) { refresh(); return error }
         let configuration = UserSettings.networkConfiguration(
             settings: settings, mergingOver: manager.providerProtocol?.providerConfiguration)
+        return await saveProviderConfiguration(configuration, enabled: enabled)
+    }
+
+    /// Replaces list and rules feed keys, for `Hallpass --enable-dev-harness`.
+    func saveHarnessPolicy(_ configuration: [String: Any], enabled: Bool) async -> String? {
+        let manager = NEDNSProxyManager.shared()
+        if let error = await load(manager) { refresh(); return error }
+        var merged = manager.providerProtocol?.providerConfiguration ?? [:]
+        for key in UserSettings.harnessPolicyKeys { merged.removeValue(forKey: key) }
+        for (key, value) in configuration { merged[key] = value }
+        return await saveProviderConfiguration(merged, enabled: enabled)
+    }
+
+    private func saveProviderConfiguration(_ configuration: [String: Any], enabled: Bool) async -> String? {
+        saving = true
+        defer { saving = false }
         if let error = await write(configuration, enabled: enabled) {
             refresh()
             return error

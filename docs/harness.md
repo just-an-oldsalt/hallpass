@@ -4,7 +4,7 @@ Automated checks for **cookbook-dev** feeds, Cloudflare DNS fixtures, and on-Mac
 
 ## Prerequisites
 
-- **Dev build** in `/Applications` (`DEV_CONTROLS=1 make release && make install`).
+- **Hallpass** in `/Applications` (fleet or dev build from `make release && make install`).
 - Protection **on**, enforce mode (not monitor-only).
 - `dig`, `nc`, `curl`, `jq` on PATH.
 - `npx wrangler login` when publishing cookbook-dev assets.
@@ -18,11 +18,15 @@ Automated checks for **cookbook-dev** feeds, Cloudflare DNS fixtures, and on-Mac
    tools/harness/publish-dev-cookbook.sh
    ```
 
-3. Apply dev TestPolicy:
+3. Apply enforce-mode cookbook-dev policy (list + `RulesURL`):
 
    ```sh
    tools/harness/apply-dev-policy.sh
    ```
+
+   This runs `Hallpass --enable-dev-harness`. Development builds can still use
+   `open -n … -TestPolicy` (`DEV_CONTROLS=1`); fleet pre-releases do not honor
+   `-TestPolicy`.
 
 Cloudflare DNS in zone **`oldsalt.zone`** (dashboard or API) should include:
 
