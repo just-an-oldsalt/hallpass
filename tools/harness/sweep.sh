@@ -220,7 +220,7 @@ if [[ -n "$STATUS_JSON" ]] && command -v jq >/dev/null && [[ "$STATUS_EXIT" -eq 
   fi
 fi
 
-record "manual-terminal-allow" skip "Open Terminal; nc -z -w 2 198.51.100.1 443 should succeed (signing allow)"
+record "manual-terminal-allow" skip "Rule allows com.apple.Terminal, not nc/zsh (socket sees com.apple.nc); expect socketBlocked to rise"
 
 echo ""
 echo "Harness sweep: $PASS passed, $FAIL failed, $SKIP skipped"

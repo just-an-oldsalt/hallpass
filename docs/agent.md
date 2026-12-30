@@ -1,6 +1,6 @@
 # Hallpass Agent (menu bar)
 
-**Hallpass Agent** is a separate app (`com.oldsalt.hallpass.agent`) with no Dock icon. It stays in the menu bar, polls the system extension for health and recent blocks, and can show macOS notifications when DNS or socket policy fires.
+**Hallpass Agent** is a separate app (`com.oldsalt.hallpass.agent`) with no Dock icon. It stays in the menu bar, polls the system extension for health and recent blocks, and can show macOS notifications when DNS or socket policy fires. Socket blocks are recorded in the filter process; alerts are stored in the **app group** so the agent and main Hallpass window see DNS and socket events together.
 
 The main **Hallpass** app still owns the system extension, MDM-facing configuration, and the settings window. The agent is optional at runtime but ships in the same installer package.
 

@@ -12,8 +12,14 @@ final class AgentModel {
     private(set) var healthDetail = ""
     private(set) var recentAlerts: [UserAlert] = []
     private(set) var notificationsEnabled = false
-    var notifyBlocks = UserDefaults.standard.object(forKey: Keys.notifyBlocks) as? Bool ?? true
-    var notifyMonitor = UserDefaults.standard.object(forKey: Keys.notifyMonitor) as? Bool ?? false
+    var notifyBlocks: Bool {
+        get { BlockAlertNotifier.notifyBlocks }
+        set { UserDefaults.standard.set(newValue, forKey: BlockAlertNotifier.notifyBlocksKey) }
+    }
+    var notifyMonitor: Bool {
+        get { BlockAlertNotifier.notifyMonitor }
+        set { UserDefaults.standard.set(newValue, forKey: BlockAlertNotifier.notifyMonitorKey) }
+    }
     var loginItemEnabled = false
 
     private var alertSequence: UInt64 = 0
@@ -58,8 +64,8 @@ final class AgentModel {
     }
 
     func savePreferences() {
-        UserDefaults.standard.set(notifyBlocks, forKey: Keys.notifyBlocks)
-        UserDefaults.standard.set(notifyMonitor, forKey: Keys.notifyMonitor)
+        UserDefaults.standard.set(notifyBlocks, forKey: BlockAlertNotifier.notifyBlocksKey)
+        UserDefaults.standard.set(notifyMonitor, forKey: BlockAlertNotifier.notifyMonitorKey)
     }
 
     private func refreshLoginItemState() {
@@ -67,15 +73,15 @@ final class AgentModel {
     }
 
     private func requestNotificationAccess() async {
-        let center = UNUserNotificationCenter.current()
-        let granted = try? await center.requestAuthorization(options: [.alert, .sound])
-        notificationsEnabled = granted == true
+        await BlockAlertNotifier.requestAccessIfNeeded()
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        notificationsEnabled = settings.authorizationStatus == .authorized
     }
 
     private func pollLoop() async {
         while !Task.isCancelled {
             await tick()
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(1.5))
         }
     }
 
@@ -120,22 +126,7 @@ final class AgentModel {
     }
 
     private func deliver(_ alert: UserAlert) async {
-        let urgent = alert.kind == .dnsBlocked || alert.kind == .socketBlocked || alert.kind == .denied
-        let monitor = alert.kind == .dnsWouldBlock || alert.kind == .socketWouldBlock || alert.kind == .deniedWould
         guard notificationsEnabled else { return }
-        if urgent, !notifyBlocks { return }
-        if monitor, !notifyMonitor { return }
-
-        let content = UNMutableNotificationContent()
-        content.title = alert.title
-        content.body = alert.subtitle
-        content.sound = urgent ? .default : nil
-        let request = UNNotificationRequest(identifier: "hallpass-\(alert.sequence)", content: content, trigger: nil)
-        try? await UNUserNotificationCenter.current().add(request)
-    }
-
-    private enum Keys {
-        static let notifyBlocks = "hallpass.agent.notifyBlocks"
-        static let notifyMonitor = "hallpass.agent.notifyMonitor"
+        await BlockAlertNotifier.deliver(alert)
     }
 }

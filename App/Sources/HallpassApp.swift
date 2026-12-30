@@ -57,6 +57,10 @@ final class StatusMonitor {
     private(set) var answered = false
     /// Status polling runs only while the window scene is active.
     var pollsWhileActive = true
+    /// Post macOS banners for new blocks while the Hallpass window is open.
+    var deliverNotifications = true
+    private(set) var recentAlerts: [UserAlert] = []
+    private var alertSequence: UInt64 = 0
 
     func poll() async {
         #if DEBUG
@@ -70,9 +74,27 @@ final class StatusMonitor {
             return
         }
         #endif
+        await BlockAlertNotifier.requestAccessIfNeeded()
         while !Task.isCancelled {
-            if pollsWhileActive, !refreshing { apply(await ControlClient.fetch(refresh: false)) }
-            try? await Task.sleep(for: .seconds(5))
+            if pollsWhileActive, !refreshing {
+                apply(await ControlClient.fetch(refresh: false))
+                await pullAlerts()
+            }
+            try? await Task.sleep(for: .seconds(2))
+        }
+    }
+
+    private func pullAlerts() async {
+        switch await ControlClient.fetchAlerts(since: alertSequence) {
+        case .success(let batch):
+            alertSequence = batch.latestSequence
+            guard !batch.alerts.isEmpty else { return }
+            recentAlerts = (batch.alerts + recentAlerts).prefix(20).map { $0 }
+            if deliverNotifications {
+                for alert in batch.alerts { await BlockAlertNotifier.deliver(alert) }
+            }
+        case .failure:
+            break
         }
     }
 

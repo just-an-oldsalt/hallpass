@@ -55,7 +55,7 @@ public struct AlertBatch: Codable, Sendable, Equatable {
 
 /// Recent blocks for the Hallpass Agent. Not tied to `EventURL`.
 public final class LocalAlertFeed: Sendable {
-    public static let shared = LocalAlertFeed()
+    public static let shared = LocalAlertFeed(persistSharedStore: true)
 
     private struct State {
         var nextSequence: UInt64 = 0
@@ -65,13 +65,20 @@ public final class LocalAlertFeed: Sendable {
     private let state = Mutex(State())
     public let capacity: Int
 
-    public init(capacity: Int = 100) {
+    private let persist: Bool
+
+    public init(capacity: Int = 100, persistSharedStore: Bool = false) {
         self.capacity = max(capacity, 10)
+        self.persist = persistSharedStore
     }
 
     @discardableResult
     public func record(kind: UserAlert.Kind, title: String, subtitle: String, app: String? = nil, time: Date = Date()) -> UInt64 {
-        state.withLock { s in
+        if persist, let sequence = SharedAlertStore.record(
+            kind: kind, title: title, subtitle: subtitle, app: app, time: time) {
+            return sequence
+        }
+        return state.withLock { s in
             s.nextSequence += 1
             let alert = UserAlert(sequence: s.nextSequence, time: time, kind: kind, title: title, subtitle: subtitle, app: app)
             s.alerts.append(alert)
@@ -83,7 +90,8 @@ public final class LocalAlertFeed: Sendable {
     }
 
     public func since(_ sequence: UInt64) -> AlertBatch {
-        state.withLock { s in
+        if persist, let batch = SharedAlertStore.since(sequence) { return batch }
+        return state.withLock { s in
             let latest = s.nextSequence
             let alerts = s.alerts.filter { $0.sequence > sequence }
             return AlertBatch(latestSequence: latest, alerts: alerts)

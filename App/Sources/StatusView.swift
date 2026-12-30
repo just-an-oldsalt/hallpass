@@ -43,6 +43,9 @@ struct StatusView: View {
                 }
                 if let s = monitor.status {
                     ProtectionSection(status: s)
+                    if !monitor.recentAlerts.isEmpty {
+                        RecentBlocksSection(alerts: monitor.recentAlerts)
+                    }
                     ListSection(status: s)
                     PolicySection(
                         policy: s.policy, editable: access.canEdit, busy: proxy.saving, problem: problem,
@@ -238,6 +241,32 @@ private struct Banner: View {
         .padding(14)
         .background(state.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(state.tint.opacity(0.25)))
+    }
+}
+
+// MARK: - Recent blocks
+
+private struct RecentBlocksSection: View {
+    let alerts: [UserAlert]
+
+    var body: some View {
+        Section {
+            ForEach(alerts.prefix(8)) { alert in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(alert.title).font(.subheadline.weight(.semibold))
+                    Text(alert.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    Text(alert.time.formatted(date: .omitted, time: .standard))
+                        .font(.caption2).foregroundStyle(.tertiary)
+                }
+                .padding(.vertical, 2)
+            }
+        } header: {
+            Text("Recent blocks")
+        } footer: {
+            Text("Live feed from the extension. macOS banners use the same toggles in Hallpass Agent when it is running.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 
