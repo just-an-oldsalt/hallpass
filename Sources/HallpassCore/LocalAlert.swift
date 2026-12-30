@@ -90,7 +90,9 @@ public final class LocalAlertFeed: Sendable {
     }
 
     public func since(_ sequence: UInt64) -> AlertBatch {
-        if persist, let batch = SharedAlertStore.since(sequence) { return batch }
+        if persist {
+            return SharedAlertStore.since(sequence) ?? AlertBatch(latestSequence: 0, alerts: [])
+        }
         return state.withLock { s in
             let latest = s.nextSequence
             let alerts = s.alerts.filter { $0.sequence > sequence }

@@ -15,18 +15,7 @@ public enum SocketMetrics: Sendable {
         public var wouldBlock = 0
     }
 
-    /// The app group suite, lazily opened. Nil in unit tests with no suite.
-    private static let defaults = Mutex<UserDefaults?>(nil)
-
-    private static func suite() -> UserDefaults? {
-        defaults.withLock { stored in
-            if let stored { return stored }
-            let id = Identity(teamID: Identity.runningTeamID() ?? "UNSIGNED", appID: runningAppID()).appGroup
-            let d = UserDefaults(suiteName: id)
-            stored = d
-            return d
-        }
-    }
+    private static func suite() -> UserDefaults? { AppGroupSuite.defaults() }
 
     public static func read() -> Snapshot {
         guard let d = suite() else { return Snapshot() }
@@ -63,12 +52,6 @@ public enum SocketMetrics: Sendable {
         d.removeObject(forKey: flowsKey)
         d.removeObject(forKey: blockedKey)
         d.removeObject(forKey: wouldKey)
-    }
-
-    private static func runningAppID() -> String {
-        let bundleID = Bundle.main.bundleIdentifier ?? "com.oldsalt.hallpass"
-        if bundleID.hasSuffix(".netd") { return String(bundleID.dropLast(".netd".count)) }
-        return bundleID
     }
 
 }

@@ -1,27 +1,23 @@
 import Foundation
-import Darwin
+import Synchronization
 
 /// Block alerts shared across DNS proxy and socket filter extension processes.
 enum SharedAlertStore {
-    private static let fileName = "local-alerts.json"
-    private static let lockName = "local-alerts.lock"
+    private static let defaultsKey = "hallpass.localAlerts.v1"
     private static let capacity = 100
+    private static let lock = Mutex(())
 
     private struct Persisted: Codable {
         var nextSequence: UInt64
         var alerts: [UserAlert]
     }
 
-    private static var container: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Hallpass.appGroup)
-    }
-
     static func record(
         kind: UserAlert.Kind, title: String, subtitle: String, app: String? = nil, time: Date = Date()
     ) -> UInt64? {
-        guard let dir = container else { return nil }
-        return withFileLock(in: dir) {
-            var state = readState(in: dir) ?? Persisted(nextSequence: 0, alerts: [])
+        guard let defaults = AppGroupSuite.defaults() else { return nil }
+        return lock.withLock { _ in
+            var state = load(from: defaults)
             state.nextSequence += 1
             let alert = UserAlert(
                 sequence: state.nextSequence, time: time, kind: kind, title: title, subtitle: subtitle, app: app)
@@ -29,51 +25,37 @@ enum SharedAlertStore {
             if state.alerts.count > capacity {
                 state.alerts.removeFirst(state.alerts.count - capacity)
             }
-            writeState(state, in: dir)
+            store(state, in: defaults)
             return state.nextSequence
         }
     }
 
     static func since(_ sequence: UInt64) -> AlertBatch? {
-        guard let dir = container else { return nil }
-        return withFileLock(in: dir) {
-            let state = readState(in: dir) ?? Persisted(nextSequence: 0, alerts: [])
+        guard let defaults = AppGroupSuite.defaults() else { return nil }
+        return lock.withLock { _ in
+            let state = load(from: defaults)
             let alerts = state.alerts.filter { $0.sequence > sequence }
             return AlertBatch(latestSequence: state.nextSequence, alerts: alerts)
         }
     }
 
     static func resetForTests() {
-        guard let dir = container else { return }
-        withFileLock(in: dir) {
-            try? FileManager.default.removeItem(at: dir.appendingPathComponent(fileName))
-        }
+        AppGroupSuite.defaults()?.removeObject(forKey: defaultsKey)
     }
 
-    private static func readState(in dir: URL) -> Persisted? {
-        let url = dir.appendingPathComponent(fileName)
-        guard let data = try? Data(contentsOf: url) else { return nil }
+    private static func load(from defaults: UserDefaults) -> Persisted {
+        guard let data = defaults.data(forKey: defaultsKey) else {
+            return Persisted(nextSequence: 0, alerts: [])
+        }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try? decoder.decode(Persisted.self, from: data)
+        return (try? decoder.decode(Persisted.self, from: data)) ?? Persisted(nextSequence: 0, alerts: [])
     }
 
-    private static func writeState(_ state: Persisted, in dir: URL) {
-        let url = dir.appendingPathComponent(fileName)
+    private static func store(_ state: Persisted, in defaults: UserDefaults) {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         guard let data = try? encoder.encode(state) else { return }
-        try? data.write(to: url, options: .atomic)
-    }
-
-    private static func withFileLock<T>(in dir: URL, _ body: () -> T) -> T? {
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let lockURL = dir.appendingPathComponent(lockName)
-        let fd = open(lockURL.path, O_CREAT | O_RDWR, 0o600)
-        guard fd >= 0 else { return nil }
-        defer { close(fd) }
-        guard flock(fd, LOCK_EX) == 0 else { return nil }
-        defer { _ = flock(fd, LOCK_UN) }
-        return body()
+        defaults.set(data, forKey: defaultsKey)
     }
 }

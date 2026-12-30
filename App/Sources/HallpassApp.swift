@@ -76,8 +76,8 @@ final class StatusMonitor {
         #endif
         await BlockAlertNotifier.requestAccessIfNeeded()
         while !Task.isCancelled {
-            if pollsWhileActive, !refreshing {
-                apply(await ControlClient.fetch(refresh: false))
+            if !refreshing {
+                if pollsWhileActive { apply(await ControlClient.fetch(refresh: false)) }
                 await pullAlerts()
             }
             try? await Task.sleep(for: .seconds(2))
