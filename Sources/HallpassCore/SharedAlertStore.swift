@@ -13,14 +13,16 @@ enum SharedAlertStore {
     }
 
     static func record(
-        kind: UserAlert.Kind, title: String, subtitle: String, app: String? = nil, time: Date = Date()
+        kind: UserAlert.Kind, title: String, subtitle: String, app: String? = nil, time: Date = Date(),
+        ruleName: String? = nil, ruleSource: String? = nil
     ) -> UInt64? {
         guard let defaults = AppGroupSuite.defaults() else { return nil }
         return lock.withLock { _ in
             var state = load(from: defaults)
             state.nextSequence += 1
             let alert = UserAlert(
-                sequence: state.nextSequence, time: time, kind: kind, title: title, subtitle: subtitle, app: app)
+                sequence: state.nextSequence, time: time, kind: kind, title: title, subtitle: subtitle, app: app,
+                ruleName: ruleName, ruleSource: ruleSource)
             state.alerts.append(alert)
             if state.alerts.count > capacity {
                 state.alerts.removeFirst(state.alerts.count - capacity)

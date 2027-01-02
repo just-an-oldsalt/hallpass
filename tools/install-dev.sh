@@ -107,15 +107,19 @@ launch_as_console() {
   /bin/launchctl asuser "$console_uid" /usr/bin/sudo -u "$console_user" "${cmd[@]}"
 }
 
-echo "==> activate system extension (replace + refresh) and open apps"
+echo "==> activate system extension and open apps"
+activate_rc=0
 if /usr/bin/codesign --verify --deep --strict -R="$APP_REQUIREMENT" "$DST_APP"; then
   if [[ "$console_uid" -gt 0 ]] && [[ "$console_user" != "loginwindow" ]]; then
-    launch_as_console "$EXE" --activate || true
+    launch_as_console "$EXE" --activate || activate_rc=$?
   else
-    "$EXE" --activate || true
+    "$EXE" --activate || activate_rc=$?
   fi
 else
     echo "warning: $DST_APP failed Developer ID check; skipped --activate" >&2
+fi
+if [[ "$activate_rc" -eq 3 ]]; then
+    echo "action needed: approve Hallpass in System Settings -> General -> Login Items & Extensions -> Network Extensions" >&2
 fi
 if [[ "$console_uid" -gt 0 ]] && [[ "$console_user" != "loginwindow" ]]; then
     launch_as_console /usr/bin/open -a "$DST_APP"

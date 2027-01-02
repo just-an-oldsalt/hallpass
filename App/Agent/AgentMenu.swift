@@ -21,6 +21,10 @@ struct AgentMenu: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(alert.title).font(.caption.weight(.semibold))
                         Text(alert.subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                        if let rule = alert.ruleName, !rule.isEmpty {
+                            Text("Rule: \(rule)\(alert.ruleSource.map { " · \($0)" } ?? "")")
+                                .font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
+                        }
                     }
                 }
             }

@@ -33,9 +33,9 @@ public final class SocketFilter: Sendable {
 
     public enum Verdict: Sendable, Equatable {
         case allow
-        case drop(IPAddress)
+        case drop(IPAddress, SocketBlockContext?)
         /// Monitor mode: the flow is allowed, and would have been dropped.
-        case wouldDrop(IPAddress)
+        case wouldDrop(IPAddress, SocketBlockContext?)
     }
 
     /// `address` is nil for a hostname, an IPv6 endpoint, or a flow whose
@@ -73,15 +73,16 @@ public final class SocketFilter: Sendable {
             SocketMetrics.record(verdict: .allow)
             return .allow
         case .deny, .silent_deny:
+            let context = SocketBlockContext(ruleName: rule.ruleName, ruleSource: rule.ruleSource)
             if rule.wouldEnforce, isMonitorOnly {
                 counters.socketWouldBlock.add(1, ordering: .relaxed)
-                let v: Verdict = .wouldDrop(address)
+                let v: Verdict = .wouldDrop(address, context)
                 SocketMetrics.record(verdict: v)
                 return v
             }
             if rule.wouldEnforce {
                 counters.socketBlocked.add(1, ordering: .relaxed)
-                let v: Verdict = .drop(address)
+                let v: Verdict = .drop(address, context)
                 SocketMetrics.record(verdict: v)
                 return v
             }
@@ -94,10 +95,10 @@ public final class SocketFilter: Sendable {
         let verdict: Verdict
         if isMonitorOnly {
             counters.socketWouldBlock.add(1, ordering: .relaxed)
-            verdict = .wouldDrop(address)
+            verdict = .wouldDrop(address, .feed)
         } else {
             counters.socketBlocked.add(1, ordering: .relaxed)
-            verdict = .drop(address)
+            verdict = .drop(address, .feed)
         }
         SocketMetrics.record(verdict: verdict)
         return verdict

@@ -61,6 +61,18 @@ Exit **0** only when every non-skipped check passes. Set `SKIP_REMOTE=1` to test
 
 Harness rules live in `tools/harness/cookbook-dev-rules.json` (eight rules, one shape each). List overlay: `tools/harness/list-overlay.txt`.
 
+## Notification validation
+
+After policy is applied and protection is on:
+
+1. Open **Hallpass** and confirm **Alerts** toggles; grant notifications if macOS prompts.
+2. Run `open -g -a "Hallpass Agent"` and allow notifications for the agent too.
+3. Trigger a **socket** block: `nc -z -w 2 198.51.100.1 443` (expect `socketBlocked` in `Hallpass --status`).
+4. Trigger a **DNS** block: `dig +short block-harness.oldsalt.zone` through the system resolver (expect `NXDOMAIN` or harness denial).
+5. Expect matching rows in **Recent blocks** (Hallpass window and agent menu). A banner should appear from the agent while it runs, or from Hallpass while its window is open.
+
+Signing-ID caveat: outbound `nc` flows often appear as `com.apple.nc`, not `com.apple.Terminal`, so harness **Terminal allow** rules do not apply to that manual check. Use harness socket/feed CIDR expectations instead.
+
 ## Security testing
 
 Bypass and exploitation angles (DoH, IPv6, XPC, supply chain, cache poisoning) are catalogued in [security-assessment.md](security-assessment.md). Each finding maps to harness IDs there; extend `sweep.sh` as those checks become automatable.

@@ -1,6 +1,7 @@
 import AppKit
 import HallpassCore
 import SwiftUI
+import UserNotifications
 
 /// The app window: the extension's health, the list in use, and the policy.
 /// Read-only on a Mac that MDM manages: MDM alone sets the policy and turns
@@ -43,6 +44,7 @@ struct StatusView: View {
                 }
                 if let s = monitor.status {
                     ProtectionSection(status: s)
+                    NotificationsSection(monitor: monitor)
                     if !monitor.recentAlerts.isEmpty {
                         RecentBlocksSection(alerts: monitor.recentAlerts)
                     }
@@ -69,7 +71,10 @@ struct StatusView: View {
     }
 
     private var note: String? {
-        switch access {
+        if activator.needsApproval {
+            return "macOS is waiting for you to allow Hallpass in System Settings > General > Login Items & Extensions > Network Extensions."
+        }
+        return switch access {
         case .firstRun: "Choose a threat list below to turn on protection."
         case .user(enabled: false): "Protection is off. Turn it on below."
         case .user(enabled: true) where monitor.status == nil:
@@ -244,6 +249,42 @@ private struct Banner: View {
     }
 }
 
+// MARK: - Notifications
+
+private struct NotificationsSection: View {
+    let monitor: StatusMonitor
+    @State private var notifyBlocks = BlockAlertNotifier.notifyBlocks
+    @State private var notifyMonitor = BlockAlertNotifier.notifyMonitor
+
+    var body: some View {
+        Section {
+            Toggle("Notify on blocks", isOn: $notifyBlocks)
+                .onChange(of: notifyBlocks) { _, on in BlockAlertNotifier.setNotifyBlocks(on) }
+            Toggle("Notify in monitor mode", isOn: $notifyMonitor)
+                .onChange(of: notifyMonitor) { _, on in BlockAlertNotifier.setNotifyMonitor(on) }
+            if monitor.notificationStatus == .denied {
+                Text("macOS is not allowing alerts for Hallpass.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button("Open Notification Settings…") { BlockAlertNotifier.openNotificationSettings() }
+            } else if monitor.notificationStatus == .notDetermined {
+                Button("Allow notifications…") { Task { await monitor.requestNotificationAccess() } }
+            }
+            if AgentLauncher.agentAppURL() != nil {
+                Button("Open menu bar agent") { _ = AgentLauncher.launchIfNeeded() }
+            }
+        } header: {
+            Text("Alerts")
+        } footer: {
+            Text("Banners use these toggles in Hallpass and in Hallpass Agent. Keep the agent running for alerts while you work in Terminal or other apps.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .onAppear {
+            notifyBlocks = BlockAlertNotifier.notifyBlocks
+            notifyMonitor = BlockAlertNotifier.notifyMonitor
+        }
+    }
+}
+
 // MARK: - Recent blocks
 
 private struct RecentBlocksSection: View {
@@ -255,6 +296,10 @@ private struct RecentBlocksSection: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(alert.title).font(.subheadline.weight(.semibold))
                     Text(alert.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    if let rule = alert.ruleName, !rule.isEmpty {
+                        Text("Rule: \(rule)\(alert.ruleSource.map { " · \($0)" } ?? "")")
+                            .font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
+                    }
                     Text(alert.time.formatted(date: .omitted, time: .standard))
                         .font(.caption2).foregroundStyle(.tertiary)
                 }
@@ -263,7 +308,7 @@ private struct RecentBlocksSection: View {
         } header: {
             Text("Recent blocks")
         } footer: {
-            Text("Live feed from the extension. macOS banners use the same toggles in Hallpass Agent when it is running.")
+            Text("Live feed from the extension.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -449,6 +494,9 @@ private struct SystemSection: View {
     var body: some View {
         Section {
             Row("System extension", activator.state)
+            if activator.needsApproval {
+                Button("Open Login Items & Extensions…") { ExtensionActivator.openExtensionsSettings() }
+            }
             Row("DNS proxy", status != nil ? "Running" : "Not answering")
             Row("Socket filter", filter.state)
             if let status {

@@ -17,7 +17,7 @@ private func cidrList() -> Blocklist {
     let filter = SocketFilter(store: BlocklistStore())
     filter.store.replace(cidrList())
     let ip: IPAddress = .v4(0xc6336407)
-    guard case .drop(ip) = filter.decide(address: ip, transport: .tcp, direction: .outbound) else {
+    guard case .drop(ip, _) = filter.decide(address: ip, transport: .tcp, direction: .outbound) else {
         Issue.record("expected drop")
         return
     }
@@ -63,5 +63,5 @@ private func cidrList() -> Blocklist {
     #expect(filter.decide(address: v6, transport: .tcp, direction: .outbound) == .allow)
     #expect(filter.decide(address: nil, transport: .tcp, direction: .outbound) == .allow)
     let listed: IPAddress = .v4(0xc6336407)
-    #expect(filter.decide(address: listed, transport: .udp, direction: .outbound) == .drop(listed))
+    #expect(filter.decide(address: listed, transport: .udp, direction: .outbound) == .drop(listed, .feed))
 }
