@@ -35,7 +35,7 @@ enum Log {
             "blocked query name=\(name, privacy: .public) type=\(type, privacy: .public) rule=\(rule, privacy: .public) app=\(app, privacy: .public) via=\(transport, privacy: .public)")
         LocalAlertFeed.shared.record(
             kind: .dnsBlocked, title: "Blocked DNS lookup",
-            subtitle: "\(displayApp(app)) tried \(name)", app: app)
+            subtitle: "\(displayApp(app)) tried \(name)", app: app, ruleName: rule)
     }
 
     /// `PermitOnly`. Its own verbs, so a SIEM rule that alerts on threat
@@ -63,9 +63,14 @@ enum Log {
     private static func response(_ verb: String, name: String, reason: DNSFilter.Reason, app: String, transport: String) {
         let name = clean(name), app = clean(app)
         let detail: String
+        let ruleName: String?
         switch reason {
-        case .alias(let target, let rule): detail = "alias=\(clean(target)) rule=\(clean(rule))"
-        case .address(let address): detail = "address=\(address.description)"
+        case .alias(let target, let rule):
+            detail = "alias=\(clean(target)) rule=\(clean(rule))"
+            ruleName = rule
+        case .address(let address):
+            detail = "address=\(address.description)"
+            ruleName = "threat-list"
         }
         block.notice(
             "\(verb, privacy: .public) name=\(name, privacy: .public) \(detail, privacy: .public) app=\(app, privacy: .public) via=\(transport, privacy: .public)")
@@ -73,15 +78,17 @@ enum Log {
         LocalAlertFeed.shared.record(
             kind: monitoring ? .dnsWouldBlock : .dnsBlocked,
             title: monitoring ? "Would block DNS answer" : "Blocked DNS answer",
-            subtitle: "\(displayApp(app)) — \(clean(name))", app: app)
+            subtitle: "\(displayApp(app)) — \(clean(name))", app: app, ruleName: ruleName)
     }
 
-    static func socketBlocked(ip: String, app: String?, monitoring: Bool) {
+    static func socketBlocked(
+        ip: String, app: String?, monitoring: Bool, ruleName: String? = nil, ruleSource: String? = nil
+    ) {
         let appLabel = app.map { displayApp(clean($0)) } ?? "A process"
         LocalAlertFeed.shared.record(
             kind: monitoring ? .socketWouldBlock : .socketBlocked,
             title: monitoring ? "Would block connection" : "Blocked connection",
-            subtitle: "\(appLabel) to \(ip)", app: app)
+            subtitle: "\(appLabel) to \(ip)", app: app, ruleName: ruleName, ruleSource: ruleSource)
     }
 
     private static func displayApp(_ signingID: String) -> String {

@@ -1,6 +1,7 @@
 import NetworkExtension
 import HallpassCore
 import SwiftUI
+import UserNotifications
 
 struct HallpassApp: App {
     @State private var activator = ExtensionActivator()
@@ -60,6 +61,7 @@ final class StatusMonitor {
     /// Post macOS banners for new blocks while the Hallpass window is open.
     var deliverNotifications = true
     private(set) var recentAlerts: [UserAlert] = []
+    private(set) var notificationStatus: UNAuthorizationStatus = .notDetermined
     private var alertSequence: UInt64 = 0
 
     func poll() async {
@@ -75,13 +77,20 @@ final class StatusMonitor {
         }
         #endif
         await BlockAlertNotifier.requestAccessIfNeeded()
+        notificationStatus = await BlockAlertNotifier.authorizationStatus()
         while !Task.isCancelled {
             if !refreshing {
                 if pollsWhileActive { apply(await ControlClient.fetch(refresh: false)) }
                 await pullAlerts()
+                notificationStatus = await BlockAlertNotifier.authorizationStatus()
             }
             try? await Task.sleep(for: .seconds(2))
         }
+    }
+
+    func requestNotificationAccess() async {
+        await BlockAlertNotifier.requestAccessIfNeeded()
+        notificationStatus = await BlockAlertNotifier.authorizationStatus()
     }
 
     private func pullAlerts() async {

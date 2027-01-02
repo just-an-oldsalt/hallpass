@@ -24,6 +24,12 @@ Follow **Santa’s network extension layout** ([NPS network extension docs](http
 
 **Not recommended for v1:** `NETransparentProxyProvider` via `com.apple.vpn.managed` / `VPNType = TransparentProxy`. It works for some vendors, but Santa and many EDR tools standardize on the **content filter** path for flow allow/deny with app attribution. Transparent proxy is a better fit when you must **relay** all traffic, not only verdict.
 
+## Active branches
+
+| Branch | Focus |
+|--------|--------|
+| `feature/notifications` | Local block alerts (Agent + GUI); see [notifications.md](notifications.md) |
+
 ## Open spikes (before phase 1 code)
 
 | # | Question | Where answered |

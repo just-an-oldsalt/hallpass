@@ -31,7 +31,9 @@ In the agent menu:
 ## Fleet notes
 
 - The agent does not install or approve the system extension; MDM and **Hallpass.app** do that.
-- Notifications require the user to grant permission once per account.
+- Notifications are **per user account**: macOS asks separately for **Hallpass** and **Hallpass Agent**. Toggles (`Notify on blocks`, monitor mode) live in `UserDefaults` and apply to both apps.
+- The agent is **optional at runtime**. Users can quit it and still see **Recent blocks** in the main Hallpass window while it is open; background banners need the agent running or Hallpass in the foreground.
+- There are **no MDM keys** for notification prefs yet; fleet relies on post-install opening the agent once and user choice.
 - Jamf status and extension attributes still use `Hallpass --jamf` on the main binary only.
 
 ## Build identity

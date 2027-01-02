@@ -61,10 +61,12 @@ final class FilterDataProvider: NEFilterDataProvider, @unchecked Sendable {
         switch verdict {
         case .allow:
             return .allow()
-        case .drop(let ip), .wouldDrop(let ip):
+        case .drop(let ip, let ctx), .wouldDrop(let ip, let ctx):
             let ipText = Self.log(ip)
             Log.provider.notice("\(verdict.logLabel, privacy: .public) \(ipText, privacy: .public)")
-            Log.socketBlocked(ip: ipText, app: signingID, monitoring: socket.isMonitorOnly)
+            Log.socketBlocked(
+                ip: ipText, app: signingID, monitoring: socket.isMonitorOnly,
+                ruleName: ctx?.ruleName, ruleSource: ctx?.ruleSource)
             if socket.isMonitorOnly {
                 return .allow()
             }

@@ -12,7 +12,7 @@ Compact plan from Phase 2 dev work: what ships to fleets, what polishes the macO
 |------|--------|
 | **Phase 2 core** | `RulesURL` / SHA / sync, evaluator, cookbook `rules.json` live |
 | **`tools/release.sh`** | No `xcodebuild -quiet` (Xcode 27); `profile_named` uses `return` not `exit` |
-| **`SystemExtensionInstaller`** | After `.replace`, deactivate → activate (avoids stuck dual-registration / dead XPC) |
+| **`SystemExtensionInstaller`** | In-place `.replace` only. Do not deactivate after replace: that revokes inherited user approval and can leave the extension waiting for user. |
 | **`tools/install-dev.sh`** | Kill all Hallpass copies (incl. DerivedData), copy, `--activate`, open apps; reboot hint when sysext pending |
 | **Status UI** | Orange note when **Debug** runs from **DerivedData** (use `/Applications`) |
 | **Extension `main.swift`** | Control XPC listener before `startSystemExtensionMode` |

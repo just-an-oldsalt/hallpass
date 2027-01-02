@@ -18,16 +18,23 @@ public struct UserAlert: Codable, Sendable, Equatable, Identifiable {
     public var title: String
     public var subtitle: String
     public var app: String?
+    public var ruleName: String?
+    public var ruleSource: String?
 
     public var id: UInt64 { sequence }
 
-    public init(sequence: UInt64, time: Date, kind: Kind, title: String, subtitle: String, app: String?) {
+    public init(
+        sequence: UInt64, time: Date, kind: Kind, title: String, subtitle: String, app: String?,
+        ruleName: String? = nil, ruleSource: String? = nil
+    ) {
         self.sequence = sequence
         self.time = time
         self.kind = kind
         self.title = title
         self.subtitle = subtitle
         self.app = app.map { String($0.prefix(300)) }
+        self.ruleName = ruleName.map { String($0.prefix(120)) }
+        self.ruleSource = ruleSource.map { String($0.prefix(80)) }
     }
 }
 
@@ -73,14 +80,20 @@ public final class LocalAlertFeed: Sendable {
     }
 
     @discardableResult
-    public func record(kind: UserAlert.Kind, title: String, subtitle: String, app: String? = nil, time: Date = Date()) -> UInt64 {
+    public func record(
+        kind: UserAlert.Kind, title: String, subtitle: String, app: String? = nil, time: Date = Date(),
+        ruleName: String? = nil, ruleSource: String? = nil
+    ) -> UInt64 {
         if persist, let sequence = SharedAlertStore.record(
-            kind: kind, title: title, subtitle: subtitle, app: app, time: time) {
+            kind: kind, title: title, subtitle: subtitle, app: app, time: time,
+            ruleName: ruleName, ruleSource: ruleSource) {
             return sequence
         }
         return state.withLock { s in
             s.nextSequence += 1
-            let alert = UserAlert(sequence: s.nextSequence, time: time, kind: kind, title: title, subtitle: subtitle, app: app)
+            let alert = UserAlert(
+                sequence: s.nextSequence, time: time, kind: kind, title: title, subtitle: subtitle, app: app,
+                ruleName: ruleName, ruleSource: ruleSource)
             s.alerts.append(alert)
             if s.alerts.count > capacity {
                 s.alerts.removeFirst(s.alerts.count - capacity)
